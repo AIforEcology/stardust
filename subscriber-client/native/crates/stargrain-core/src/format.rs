@@ -284,11 +284,11 @@ pub fn more_detail(f: &Figures<'_>) -> Vec<Row> {
     rows
 }
 
-/// The **Last reply** rows for an enriched event.
+/// The **Last reply** rows for an enriched event (the popup's main rows).
 pub fn event_rows(e: &EnrichedEvent) -> Vec<Row> {
     let unknown_model = e.model == "unknown";
     let tokens = |n: Option<u64>| n.map_or("?".to_owned(), |n| n.to_string());
-    let mut rows = vec![
+    vec![
         value(
             "Model",
             if unknown_model {
@@ -329,21 +329,24 @@ pub fn event_rows(e: &EnrichedEvent) -> Vec<Row> {
                 .and_then(|v| v.as_str().map(str::to_owned))
                 .unwrap_or_default(),
         ),
-    ];
-    rows.extend(more_detail(&Figures {
+    ]
+}
+
+/// The **More detail** rows under an event.
+pub fn event_more(e: &EnrichedEvent) -> Vec<Row> {
+    more_detail(&Figures {
         code: Some(&e.indicator_code),
         energy_wh: e.energy_wh,
         co2e_g: e.co2e_g,
         water_onsite_ml: e.water_onsite_ml,
         water_offsite_ml: e.water_offsite_ml,
         water_unsplit_ml: None,
-    }));
-    rows
+    })
 }
 
-/// The **Your total** rows for a summary.
+/// The **Your total** rows for a summary (the popup's main rows).
 pub fn summary_rows(s: &crate::types::Summary) -> Vec<Row> {
-    let mut rows = vec![
+    vec![
         value("Operations", s.events.to_string()),
         value(
             "Overall code",
@@ -368,16 +371,19 @@ pub fn summary_rows(s: &crate::types::Summary) -> Vec<Row> {
             "Heat released",
             fmt(Some(s.heat_rejected_wh.unwrap_or(s.energy_wh)), "Wh"),
         ),
-    ];
-    rows.extend(more_detail(&Figures {
+    ]
+}
+
+/// The **More detail** rows under the totals.
+pub fn summary_more(s: &crate::types::Summary) -> Vec<Row> {
+    more_detail(&Figures {
         code: s.indicator_code.as_deref(),
         energy_wh: s.energy_wh,
         co2e_g: s.co2e_g,
         water_onsite_ml: s.water_onsite_ml,
         water_offsite_ml: s.water_offsite_ml,
         water_unsplit_ml: s.water_unsplit_ml,
-    }));
-    rows
+    })
 }
 
 /// Plain-text rendering of rows, for the CLI and logs.

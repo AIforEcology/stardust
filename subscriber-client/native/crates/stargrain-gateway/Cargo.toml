@@ -1,0 +1,17 @@
+[package]
+name = "stargrain-gateway"
+description = "Stargrain local gateway: a loopback API proxy that measures token usage from AI API responses, and an OTLP receiver for AI coding tools."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+stargrain-core = { path = "../stargrain-core" }
+serde_json.workspace = true
+ureq.workspace = true
+tiny_http.workspace = true
+uuid.workspace = true

@@ -104,7 +104,16 @@ Spec:
 ### Native clients ([native-clients.md](architecture/native-clients.md))
 
 - [x] Phase 0: spec, shared Rust core (`subscriber-client/native/`), diagnostic CLI, shared adapter file, conformance vectors in the extension, SDK and core
-- [ ] Phase 1: local gateway (Anthropic, OpenAI, Gemini, Ollama; streaming) and OTLP receiver; Tauri desktop app for Windows and macOS; Linux builds produced
+- [ ] Phase 1: measured usage on desktop
+  - [x] Local gateway: Anthropic, OpenAI, Gemini, Ollama, with streaming (`stargrain-gateway`, `stargrain gateway`)
+  - [x] OTLP/JSON receiver for Claude Code's `claude_code.api_request`
+  - [x] Desktop app (Tauri): tray badge, panel, gateway switch; CI builds on Windows, macOS and Linux
+  - [ ] Check Claude Code's event attribute names against a live export
+  - [ ] Codex CLI and Gemini CLI telemetry (confirm their event names first)
+  - [ ] OTLP protobuf (Claude Code's default protocol)
+  - [ ] Run the desktop app on real Windows and macOS machines; check the tray and menu-bar badge
+  - [ ] Signed installers in a release workflow (needs the signing accounts)
+  - [ ] Core: let `POST /v1/installs` say which client registered
 - [ ] Phase 2: accessibility capture for Claude and ChatGPT desktop apps (macOS, Windows); Claude Desktop MCP bundle
 - [ ] Phase 3: Android app (store and full builds), share target, widget; install linking in Core
 - [ ] Phase 4: iPhone and iPad: Safari Web Extension, share extension, widgets

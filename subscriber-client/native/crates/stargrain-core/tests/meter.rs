@@ -201,6 +201,10 @@ fn test_sample_registers_once_and_reads_back_the_summary() {
         1,
         "registers once, then reuses the key"
     );
+    // After a restart (a new Meter), the badge comes back from the stored latest result.
+    let m2 = Meter::new(&core, &store, &CLOCK);
+    assert_eq!(m2.badge().unwrap().text, "B2");
+    assert_eq!(m2.latest().last.unwrap().indicator_code, "B2-M");
     let s = m.client().summary().unwrap();
     assert_eq!(s.events, 2);
     assert_eq!(s.indicator_code.as_deref(), Some("B2-M"));

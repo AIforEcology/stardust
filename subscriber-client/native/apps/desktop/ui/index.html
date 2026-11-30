@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stargrain</title>
+  <link rel="stylesheet" href="panel.css" />
+</head>
+<body>
+  <header><h1>Stargrain <span id="version"></span></h1><button id="test" title="Send a sample Claude Sonnet 5.5 reply (1,000 tokens in, 250 out) to check the connection">Test</button></header>
+
+  <section>
+    <h2>Last result</h2>
+    <div id="code">–</div>
+    <div id="sji"></div>
+    <div id="breakdown" class="note">Nothing measured yet. Press Test, or switch on the gateway below.</div>
+  </section>
+
+  <section>
+    <h2>Your total</h2>
+    <div id="summary" class="note">Loading…</div>
+    <p class="note" id="install-id"></p>
+  </section>
+
+  <section>
+    <label class="switch"><span>Measure API usage <strong>(gateway)</strong></span><input type="checkbox" id="gateway-toggle" /></label>
+    <p class="note">Apps you point at the gateway are measured exactly from their API responses. Your API keys pass through; nothing you write is stored or sent.</p>
+    <p class="note" id="gateway-status"></p>
+    <details class="more" id="gateway-setup-box" hidden>
+      <summary>How to connect apps</summary>
+      <div id="gateway-setup"></div>
+    </details>
+  </section>
+
+  <section>
+    <details class="take-action">
+      <summary><h2>Take action</h2><span class="pill">Coming soon</span></summary>
+      <div class="ta-body">
+        <div class="ta-item"><span>Remediate</span><span id="ta-co2e">your CO₂e</span></div>
+        <div class="ta-item"><span>Recycled</span><span id="ta-water">your water</span></div>
+        <div class="ta-item"><span>Renewable</span><span id="ta-energy">your electricity</span></div>
+        <p class="note">Coming soon: verified partners for carbon removal, water recycling and renewable energy, matched to what you measured. AIforE won't sell these services or take payment.</p>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <h2>Stargrain Core</h2>
+    <form id="api-form"><input type="url" id="api" required /></form>
+    <p class="note err" id="api-error" hidden></p>
+    <p class="note" id="outbox"></p>
+  </section>
+
+  <footer>
+    <span class="note">Open source · <span id="links">github.com/AIforEcology/stardust</span></span>
+  </footer>
+  <script src="panel.js"></script>
+</body>
+</html>
