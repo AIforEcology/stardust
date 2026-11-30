@@ -1,0 +1,796 @@
+{
+  "$comment": "Shared test vectors (docs/architecture/native-clients.md §10.2): ReplyTracker decisions. Each step's turns are observed `repeat` times (default 1); expected lists the replies reported during that step, with the user turn each answers. Turns are identified by id: the same id is the same element. The browser extension, the JS SDK and stargrain-core must all produce these outputs.",
+  "scenarios": [
+    {
+      "name": "a message sent here and its streamed reply are reported once",
+      "steps": [
+        {
+          "turns": []
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            }
+          ]
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 50,
+              "streaming": false
+            }
+          ]
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 400,
+              "streaming": false
+            }
+          ]
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 900,
+              "streaming": false
+            }
+          ],
+          "repeat": 3
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 900,
+              "streaming": false
+            }
+          ],
+          "repeat": 3
+        }
+      ],
+      "expected": [
+        [],
+        [],
+        [],
+        [],
+        [
+          {
+            "reply": "r1",
+            "chars": 900,
+            "user": "u1"
+          }
+        ],
+        []
+      ]
+    },
+    {
+      "name": "history already on screen is ignored",
+      "steps": [
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 900,
+              "streaming": false
+            },
+            {
+              "id": "u2",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r2",
+              "kind": "reply",
+              "chars": 700,
+              "streaming": false
+            }
+          ],
+          "repeat": 5
+        }
+      ],
+      "expected": [
+        []
+      ]
+    },
+    {
+      "name": "history that renders after the first check is ignored",
+      "steps": [
+        {
+          "turns": []
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 900,
+              "streaming": false
+            },
+            {
+              "id": "u2",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r2",
+              "kind": "reply",
+              "chars": 700,
+              "streaming": false
+            }
+          ],
+          "repeat": 5
+        }
+      ],
+      "expected": [
+        [],
+        []
+      ]
+    },
+    {
+      "name": "older turns loaded by scrolling up are ignored",
+      "steps": [
+        {
+          "turns": [
+            {
+              "id": "u3",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r3",
+              "kind": "reply",
+              "chars": 500,
+              "streaming": false
+            }
+          ]
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 3851,
+              "streaming": false
+            },
+            {
+              "id": "u2",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r2",
+              "kind": "reply",
+              "chars": 4602,
+              "streaming": false
+            },
+            {
+              "id": "u3",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r3",
+              "kind": "reply",
+              "chars": 500,
+              "streaming": false
+            }
+          ],
+          "repeat": 5
+        }
+      ],
+      "expected": [
+        [],
+        []
+      ]
+    },
+    {
+      "name": "a reply that finishes between observations counts if its question was sent here",
+      "steps": [
+        {
+          "turns": []
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            }
+          ]
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 1200,
+              "streaming": false
+            }
+          ],
+          "repeat": 3
+        }
+      ],
+      "expected": [
+        [],
+        [],
+        [
+          {
+            "reply": "r1",
+            "chars": 1200,
+            "user": "u1"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "a regenerated reply counts because it streams",
+      "steps": [
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "old",
+              "kind": "reply",
+              "chars": 800,
+              "streaming": false
+            }
+          ]
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "regen",
+              "kind": "reply",
+              "chars": 0,
+              "streaming": false
+            }
+          ]
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "regen",
+              "kind": "reply",
+              "chars": 300,
+              "streaming": false
+            }
+          ]
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "regen",
+              "kind": "reply",
+              "chars": 750,
+              "streaming": false
+            }
+          ],
+          "repeat": 3
+        }
+      ],
+      "expected": [
+        [],
+        [],
+        [],
+        [
+          {
+            "reply": "regen",
+            "chars": 750,
+            "user": "u1"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "the streaming flag holds a paused reply open",
+      "steps": [
+        {
+          "turns": []
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            }
+          ]
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 200,
+              "streaming": true
+            }
+          ],
+          "repeat": 5
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 900,
+              "streaming": false
+            }
+          ],
+          "repeat": 3
+        }
+      ],
+      "expected": [
+        [],
+        [],
+        [],
+        [
+          {
+            "reply": "r1",
+            "chars": 900,
+            "user": "u1"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "a reply that appears complete with its question in one observation is treated as history",
+      "steps": [
+        {
+          "turns": []
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 40,
+              "streaming": false
+            }
+          ],
+          "repeat": 3
+        }
+      ],
+      "expected": [
+        [],
+        []
+      ]
+    },
+    {
+      "name": "two turns in a row",
+      "steps": [
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 100,
+              "streaming": false
+            }
+          ]
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 100,
+              "streaming": false
+            },
+            {
+              "id": "u2",
+              "kind": "user",
+              "chars": 20
+            }
+          ]
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 100,
+              "streaming": false
+            },
+            {
+              "id": "u2",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r2",
+              "kind": "reply",
+              "chars": 10,
+              "streaming": false
+            }
+          ]
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 100,
+              "streaming": false
+            },
+            {
+              "id": "u2",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r2",
+              "kind": "reply",
+              "chars": 300,
+              "streaming": false
+            }
+          ],
+          "repeat": 3
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 100,
+              "streaming": false
+            },
+            {
+              "id": "u2",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r2",
+              "kind": "reply",
+              "chars": 300,
+              "streaming": false
+            },
+            {
+              "id": "u3",
+              "kind": "user",
+              "chars": 20
+            }
+          ]
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 100,
+              "streaming": false
+            },
+            {
+              "id": "u2",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r2",
+              "kind": "reply",
+              "chars": 300,
+              "streaming": false
+            },
+            {
+              "id": "u3",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r3",
+              "kind": "reply",
+              "chars": 0,
+              "streaming": false
+            }
+          ]
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 100,
+              "streaming": false
+            },
+            {
+              "id": "u2",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r2",
+              "kind": "reply",
+              "chars": 300,
+              "streaming": false
+            },
+            {
+              "id": "u3",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r3",
+              "kind": "reply",
+              "chars": 640,
+              "streaming": false
+            }
+          ],
+          "repeat": 4
+        }
+      ],
+      "expected": [
+        [],
+        [],
+        [],
+        [
+          {
+            "reply": "r2",
+            "chars": 300,
+            "user": "u2"
+          }
+        ],
+        [],
+        [],
+        [
+          {
+            "reply": "r3",
+            "chars": 640,
+            "user": "u3"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "an empty reply never finishes",
+      "steps": [
+        {
+          "turns": []
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            }
+          ]
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 0,
+              "streaming": false
+            }
+          ],
+          "repeat": 6
+        }
+      ],
+      "expected": [
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "name": "three stable polls",
+      "stable_polls": 3,
+      "steps": [
+        {
+          "turns": []
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            }
+          ]
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 10,
+              "streaming": false
+            }
+          ]
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 20,
+              "streaming": false
+            }
+          ],
+          "repeat": 2
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 20,
+              "streaming": false
+            }
+          ]
+        },
+        {
+          "turns": [
+            {
+              "id": "u1",
+              "kind": "user",
+              "chars": 20
+            },
+            {
+              "id": "r1",
+              "kind": "reply",
+              "chars": 20,
+              "streaming": false
+            }
+          ]
+        }
+      ],
+      "expected": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          {
+            "reply": "r1",
+            "chars": 20,
+            "user": "u1"
+          }
+        ]
+      ]
+    }
+  ]
+}

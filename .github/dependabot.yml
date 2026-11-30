@@ -27,6 +27,12 @@ updates:
       # Remove once a sdk-trace-base release accepts api 1.10.
       - dependency-name: "@opentelemetry/api"
         versions: [">=1.10.0"]
+  - package-ecosystem: cargo
+    directory: /subscriber-client/native
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 3
+    groups:
+      minor-and-patch: { update-types: [minor, patch] }
   - package-ecosystem: docker
     directory: /deploy
     schedule: { interval: weekly }

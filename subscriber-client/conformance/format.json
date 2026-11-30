@@ -1,0 +1,434 @@
+{
+  "$comment": "Shared test vectors (docs/architecture/native-clients.md §10.2): badge text, number formats, indicator-code wording, energy-source wording and the calculator's comparisons. The browser extension, the JS SDK and stargrain-core must all produce these outputs.",
+  "badge_text": [
+    {
+      "code": "B2-M",
+      "expected": "B2"
+    },
+    {
+      "code": "B2-XL",
+      "expected": "B2"
+    },
+    {
+      "code": "AX",
+      "expected": "AX"
+    },
+    {
+      "code": "",
+      "expected": ""
+    },
+    {
+      "code": "F6-S",
+      "expected": "F6"
+    }
+  ],
+  "grade_color": [
+    {
+      "grade": "A",
+      "expected": "#1f9d55"
+    },
+    {
+      "grade": "B",
+      "expected": "#4AE87A"
+    },
+    {
+      "grade": "C",
+      "expected": "#c9b200"
+    },
+    {
+      "grade": "D",
+      "expected": "#e08a00"
+    },
+    {
+      "grade": "E",
+      "expected": "#d35400"
+    },
+    {
+      "grade": "F",
+      "expected": "#c0392b"
+    }
+  ],
+  "fmt": [
+    {
+      "n": 0,
+      "unit": "Wh",
+      "expected": "0 Wh"
+    },
+    {
+      "n": 1e-9,
+      "unit": "Wh",
+      "expected": "1.00e-9 Wh"
+    },
+    {
+      "n": 1.23e-7,
+      "unit": "Wh",
+      "expected": "1.23e-7 Wh"
+    },
+    {
+      "n": 0.000123456,
+      "unit": "Wh",
+      "expected": "0.000123 Wh"
+    },
+    {
+      "n": 0.0009995,
+      "unit": "Wh",
+      "expected": "0.000999 Wh"
+    },
+    {
+      "n": 0.00042,
+      "unit": "Wh",
+      "expected": "0.000420 Wh"
+    },
+    {
+      "n": 0.0123,
+      "unit": "Wh",
+      "expected": "0.0123 Wh"
+    },
+    {
+      "n": 0.5,
+      "unit": "Wh",
+      "expected": "0.500 Wh"
+    },
+    {
+      "n": 0.99951,
+      "unit": "Wh",
+      "expected": "1.00 Wh"
+    },
+    {
+      "n": 0.999,
+      "unit": "Wh",
+      "expected": "0.999 Wh"
+    },
+    {
+      "n": 1,
+      "unit": "Wh",
+      "expected": "1.00 Wh"
+    },
+    {
+      "n": 1.005,
+      "unit": "Wh",
+      "expected": "1.00 Wh"
+    },
+    {
+      "n": 1.5,
+      "unit": "Wh",
+      "expected": "1.50 Wh"
+    },
+    {
+      "n": 2.675,
+      "unit": "Wh",
+      "expected": "2.67 Wh"
+    },
+    {
+      "n": 12.345,
+      "unit": "Wh",
+      "expected": "12.35 Wh"
+    },
+    {
+      "n": 99.999,
+      "unit": "Wh",
+      "expected": "100.00 Wh"
+    },
+    {
+      "n": 100,
+      "unit": "Wh",
+      "expected": "100 Wh"
+    },
+    {
+      "n": 102.5,
+      "unit": "Wh",
+      "expected": "103 Wh"
+    },
+    {
+      "n": 1234.5678,
+      "unit": "Wh",
+      "expected": "1235 Wh"
+    },
+    {
+      "n": -0.001,
+      "unit": "Wh",
+      "expected": "-0.00100 Wh"
+    },
+    {
+      "n": -2.5,
+      "unit": "Wh",
+      "expected": "-2.50 Wh"
+    },
+    {
+      "n": -150.5,
+      "unit": "Wh",
+      "expected": "-151 Wh"
+    },
+    {
+      "n": null,
+      "unit": "Wh",
+      "expected": "unknown"
+    }
+  ],
+  "fmt_usd": [
+    {
+      "n": null,
+      "expected": "unknown"
+    },
+    {
+      "n": 0,
+      "expected": "$0.0"
+    },
+    {
+      "n": 0.00042,
+      "expected": "$0.00042"
+    },
+    {
+      "n": 0.0099,
+      "expected": "$0.0099"
+    },
+    {
+      "n": 0.01,
+      "expected": "$0.01"
+    },
+    {
+      "n": 0.015,
+      "expected": "$0.01"
+    },
+    {
+      "n": 0.125,
+      "expected": "$0.13"
+    },
+    {
+      "n": 1.5,
+      "expected": "$1.50"
+    },
+    {
+      "n": 2.675,
+      "expected": "$2.67"
+    },
+    {
+      "n": 1234.5,
+      "expected": "$1234.50"
+    }
+  ],
+  "code_parts": [
+    {
+      "code": "C4-M",
+      "expected": "Impact C (moderate) · Cost tier 4 · Size M"
+    },
+    {
+      "code": "AX-XL",
+      "expected": "Impact A (very low) · Cost tier X (unknown) · Size XL"
+    },
+    {
+      "code": "B2",
+      "expected": "Impact B (low) · Cost tier 2 · Size ?"
+    },
+    {
+      "code": "",
+      "expected": "Impact ? · Cost tier ? · Size ?"
+    },
+    {
+      "code": "Z9-S",
+      "expected": "Impact Z · Cost tier 9 · Size S"
+    }
+  ],
+  "energy_source_label": [
+    {
+      "input": {
+        "energy_source_code": "NGP",
+        "grid_style": "grid-blend",
+        "grid_majority_share_pct": 42.6,
+        "grid_diversified": false
+      },
+      "expected": "Grid blend: 43% NGP (natural gas)"
+    },
+    {
+      "input": {
+        "energy_source_code": "NGP",
+        "grid_style": "grid-blend",
+        "grid_majority_share_pct": 42.5,
+        "grid_diversified": false
+      },
+      "expected": "Grid blend: 43% NGP (natural gas)"
+    },
+    {
+      "input": {
+        "energy_source_code": "NGP",
+        "grid_style": "grid-blend",
+        "grid_majority_share_pct": 22,
+        "grid_diversified": true
+      },
+      "expected": "Mixed grid, no dominant source"
+    },
+    {
+      "input": {
+        "energy_source_code": "UNK",
+        "grid_style": "grid-blend",
+        "grid_majority_share_pct": null,
+        "grid_diversified": false
+      },
+      "expected": "Unknown source"
+    },
+    {
+      "input": {
+        "energy_source_code": "HYD",
+        "grid_style": "dedicated",
+        "grid_majority_share_pct": null,
+        "grid_diversified": false
+      },
+      "expected": "HYD (hydro)"
+    },
+    {
+      "input": {
+        "energy_source_code": "SPP",
+        "grid_style": "grid-blend",
+        "grid_majority_share_pct": null,
+        "grid_diversified": false
+      },
+      "expected": "Grid blend: SPP (solar)"
+    },
+    {
+      "input": {
+        "energy_source_code": "XYZ",
+        "grid_style": "dedicated",
+        "grid_majority_share_pct": null,
+        "grid_diversified": false
+      },
+      "expected": "XYZ (XYZ)"
+    }
+  ],
+  "fossil_co2_g": [
+    {
+      "energy_wh": 0.8,
+      "fuel": "gas",
+      "expected": 0.35200000000000004
+    },
+    {
+      "energy_wh": 0.8,
+      "fuel": "coal",
+      "expected": 0.8400000000000001
+    },
+    {
+      "energy_wh": 0.8,
+      "fuel": "oil",
+      "expected": 0.8960000000000001
+    },
+    {
+      "energy_wh": 0,
+      "fuel": "gas",
+      "expected": 0
+    },
+    {
+      "energy_wh": 0,
+      "fuel": "coal",
+      "expected": 0
+    },
+    {
+      "energy_wh": 0,
+      "fuel": "oil",
+      "expected": 0
+    },
+    {
+      "energy_wh": 12.5,
+      "fuel": "gas",
+      "expected": 5.5
+    },
+    {
+      "energy_wh": 12.5,
+      "fuel": "coal",
+      "expected": 13.125
+    },
+    {
+      "energy_wh": 12.5,
+      "fuel": "oil",
+      "expected": 14.000000000000002
+    }
+  ],
+  "forest_m2": [
+    {
+      "co2e_g": 550,
+      "expected": 1
+    },
+    {
+      "co2e_g": 0.2936,
+      "expected": 0.0005338181818181819
+    },
+    {
+      "co2e_g": 0,
+      "expected": 0
+    }
+  ],
+  "fmt_area": [
+    {
+      "m2": 0,
+      "expected": "1 cm²"
+    },
+    {
+      "m2": 0.00001,
+      "expected": "1 cm²"
+    },
+    {
+      "m2": 0.0005,
+      "expected": "5 cm²"
+    },
+    {
+      "m2": 0.00095,
+      "expected": "10 cm²"
+    },
+    {
+      "m2": 0.005,
+      "expected": "50 cm²"
+    },
+    {
+      "m2": 0.01,
+      "expected": "0.01 m²"
+    },
+    {
+      "m2": 0.125,
+      "expected": "0.13 m²"
+    },
+    {
+      "m2": 1.234,
+      "expected": "1.23 m²"
+    },
+    {
+      "m2": 9.999,
+      "expected": "10.00 m²"
+    },
+    {
+      "m2": 12.34,
+      "expected": "12.3 m²"
+    },
+    {
+      "m2": 0.534,
+      "expected": "0.53 m²"
+    }
+  ],
+  "tree_icons": [
+    {
+      "m2": 0,
+      "expected": 1
+    },
+    {
+      "m2": 0.04,
+      "expected": 1
+    },
+    {
+      "m2": 0.05,
+      "expected": 1
+    },
+    {
+      "m2": 0.15,
+      "expected": 1
+    },
+    {
+      "m2": 0.3,
+      "expected": 3
+    },
+    {
+      "m2": 0.96,
+      "expected": 10
+    },
+    {
+      "m2": 50,
+      "expected": 10
+    }
+  ]
+}

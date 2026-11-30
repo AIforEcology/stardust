@@ -32,7 +32,7 @@ The purple **subscriber credit path** is a design concept, not yet in the spec: 
 |---|---|---|
 | [`schema/`](schema/) | Event schemas, Energy Source Codes and the versioned methodology factors | §5, §7, §8, §10.5, §11.5, §20, §21.7, §22.8 |
 | [`middleware/`](middleware/) | Stardust Core: ingestion, enrichment and the remediation broker (Python/FastAPI) | §8–§11, §21.7, §22.8, §23 |
-| [`subscriber-client/`](subscriber-client/) | Clients that capture usage: the Chrome/Edge extension (TypeScript) and the Python and JavaScript SDKs | §6, §12, §23.3 |
+| [`subscriber-client/`](subscriber-client/) | Clients that capture usage: the Chrome/Edge extension (TypeScript), the Python and JavaScript SDKs, and the native apps for Windows, macOS, iPhone and Android ([design](docs/architecture/native-clients.md); shared Rust core built, apps planned) | §6, §12, §23.3 |
 | [`providers-service/`](providers-service/) | The interface remediation providers implement, a mock provider, and carbon-capture telemetry models | §10.2, §20 |
 | [`mcp/`](mcp/) | MCP servers for asking Stardust questions from AI assistants: Subscriber reporting for now (Python 3.10+) | §9.5, §23 |
 | [`ledger/`](ledger/) | The Data Center Resource Ledger: an open, source-cited database of data centers and the power plants built for them, served at `core.aifore.org/ledger/` beside Core (Python/FastAPI, PostgreSQL + PostGIS). [Design](docs/architecture/ledger.md) | |

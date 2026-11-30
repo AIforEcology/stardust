@@ -45,6 +45,7 @@ def test_changed_services(paths, expected):
 @pytest.mark.parametrize("path", [
     "README.md", "docs/architecture/ledger.md", "CHANGELOG.md",
     "subscriber-client/browser-extension/src/popup.ts", "subscriber-client/sdk-js/package.json",
+    "subscriber-client/native/crates/stargrain-core/src/meter.rs", "subscriber-client/adapters/apps.json",
     "mcp/server.py", "intel/data/grids.json", "deploy/register-sandbox-provider.sh",
     ".github/workflows/ci.yml", ".github/workflows/core-uptime.yml",
     "deploy/README.md", "deploy/.env.example", "deploy/auto-deploy.sh", "deploy/offsite-backup.sh",

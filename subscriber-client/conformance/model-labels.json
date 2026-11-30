@@ -1,0 +1,100 @@
+{
+  "$comment": "Shared test vectors (docs/architecture/native-clients.md §10.2): model-label parsers named in adapters/apps.json. The browser extension, the JS SDK and stargrain-core must all produce these outputs.",
+  "cases": [
+    {
+      "parser": "claude_label",
+      "input": "Model: Opus 5.5 Medium",
+      "expected": "claude-opus-5-5"
+    },
+    {
+      "parser": "claude_label",
+      "input": "Sonnet 5",
+      "expected": "claude-sonnet-5"
+    },
+    {
+      "parser": "claude_label",
+      "input": "Model: Haiku 4.5",
+      "expected": "claude-haiku-4-5"
+    },
+    {
+      "parser": "claude_label",
+      "input": "Model: Fable 5.1 Extended",
+      "expected": "claude-fable-5-1"
+    },
+    {
+      "parser": "claude_label",
+      "input": "Model: Something New",
+      "expected": null
+    },
+    {
+      "parser": "claude_label",
+      "input": "  model:   OPUS 5.5",
+      "expected": "claude-opus-5-5"
+    },
+    {
+      "parser": "claude_label",
+      "input": "Claude Sonnet 5.5 Thinking",
+      "expected": "claude-sonnet-5-5"
+    },
+    {
+      "parser": "claude_label",
+      "input": "",
+      "expected": null
+    },
+    {
+      "parser": "chatgpt_slug",
+      "input": "gpt-5-6",
+      "expected": "gpt-5.6"
+    },
+    {
+      "parser": "chatgpt_slug",
+      "input": "gpt-5-6-mini",
+      "expected": "gpt-5.6-mini"
+    },
+    {
+      "parser": "chatgpt_slug",
+      "input": " GPT-5-6 ",
+      "expected": "gpt-5.6"
+    },
+    {
+      "parser": "chatgpt_slug",
+      "input": "gpt-4o",
+      "expected": "gpt-4o"
+    },
+    {
+      "parser": "chatgpt_slug",
+      "input": "o3",
+      "expected": "o3"
+    },
+    {
+      "parser": "chatgpt_slug",
+      "input": "gpt-5-60x",
+      "expected": "gpt-5-60x"
+    },
+    {
+      "parser": "chatgpt_slug",
+      "input": "gpt-5",
+      "expected": "gpt-5"
+    },
+    {
+      "parser": "gemini_mode",
+      "input": "Open mode picker, currently Flash",
+      "expected": "gemini-flash"
+    },
+    {
+      "parser": "gemini_mode",
+      "input": "Open mode picker, currently Pro",
+      "expected": "gemini-pro"
+    },
+    {
+      "parser": "gemini_mode",
+      "input": "Open mode picker, currently  Deep Think  ",
+      "expected": "gemini-deep-think"
+    },
+    {
+      "parser": "gemini_mode",
+      "input": "Open mode picker",
+      "expected": null
+    }
+  ]
+}

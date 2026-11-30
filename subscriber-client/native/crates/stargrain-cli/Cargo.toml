@@ -1,0 +1,20 @@
+[package]
+name = "stargrain-cli"
+description = "Stargrain diagnostic CLI: register with Core, send the Test sample, record measured usage, read your totals."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[[bin]]
+name = "stargrain"
+path = "src/main.rs"
+
+[dependencies]
+stargrain-core = { path = "../stargrain-core" }
+serde_json.workspace = true
+ureq.workspace = true
+chrono.workspace = true

@@ -1,0 +1,155 @@
+{
+  "$comment": "Shared test vectors (docs/architecture/native-clients.md §10.2): token usage read from provider API responses (Measured tier). The browser extension, the JS SDK and stargrain-core must all produce these outputs.",
+  "cases": [
+    {
+      "name": "anthropic with cache",
+      "response": {
+        "type": "message",
+        "model": "claude-sonnet-5-5",
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 300,
+          "cache_read_input_tokens": 1000,
+          "cache_creation_input_tokens": 50
+        }
+      },
+      "expected": {
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "tokens_in": 1062,
+        "tokens_out": 300,
+        "tokens_cached_in": 1000
+      }
+    },
+    {
+      "name": "anthropic plain",
+      "response": {
+        "type": "message",
+        "model": "claude-haiku-4-5",
+        "usage": {
+          "input_tokens": 8,
+          "output_tokens": 9
+        }
+      },
+      "expected": {
+        "provider": "anthropic",
+        "model": "claude-haiku-4-5",
+        "tokens_in": 8,
+        "tokens_out": 9,
+        "tokens_cached_in": null
+      }
+    },
+    {
+      "name": "openai chat completions",
+      "response": {
+        "object": "chat.completion",
+        "model": "gpt-5.6",
+        "usage": {
+          "prompt_tokens": 100,
+          "completion_tokens": 20,
+          "prompt_tokens_details": {
+            "cached_tokens": 64
+          }
+        }
+      },
+      "expected": {
+        "provider": "openai",
+        "model": "gpt-5.6",
+        "tokens_in": 100,
+        "tokens_out": 20,
+        "tokens_cached_in": 64
+      }
+    },
+    {
+      "name": "openai responses api",
+      "response": {
+        "object": "response",
+        "model": "gpt-5.6-mini",
+        "usage": {
+          "input_tokens": 50,
+          "output_tokens": 70,
+          "input_tokens_details": {
+            "cached_tokens": 0
+          },
+          "output_tokens_details": {
+            "reasoning_tokens": 40
+          }
+        }
+      },
+      "expected": {
+        "provider": "openai",
+        "model": "gpt-5.6-mini",
+        "tokens_in": 50,
+        "tokens_out": 70,
+        "tokens_cached_in": null
+      }
+    },
+    {
+      "name": "gemini camelCase with thinking",
+      "response": {
+        "modelVersion": "gemini-3-pro",
+        "usageMetadata": {
+          "promptTokenCount": 30,
+          "candidatesTokenCount": 40,
+          "thoughtsTokenCount": 100,
+          "toolUsePromptTokenCount": 5,
+          "cachedContentTokenCount": 10
+        }
+      },
+      "expected": {
+        "provider": "google",
+        "model": "gemini-3-pro",
+        "tokens_in": 35,
+        "tokens_out": 140,
+        "tokens_cached_in": 10
+      }
+    },
+    {
+      "name": "gemini snake_case",
+      "response": {
+        "model_version": "gemini-3-flash",
+        "usage_metadata": {
+          "prompt_token_count": 3,
+          "candidates_token_count": 4
+        }
+      },
+      "expected": {
+        "provider": "google",
+        "model": "gemini-3-flash",
+        "tokens_in": 3,
+        "tokens_out": 4,
+        "tokens_cached_in": null
+      }
+    },
+    {
+      "name": "model passed in when the response has none",
+      "provider": "anthropic",
+      "model": "claude-opus-5-5",
+      "response": {
+        "usage": {
+          "input_tokens": 1,
+          "output_tokens": 2
+        }
+      },
+      "expected": {
+        "provider": "anthropic",
+        "model": "claude-opus-5-5",
+        "tokens_in": 1,
+        "tokens_out": 2,
+        "tokens_cached_in": null
+      }
+    },
+    {
+      "name": "no usage",
+      "response": {
+        "id": "x"
+      },
+      "expected": null
+    },
+    {
+      "name": "not an object",
+      "response": "hello",
+      "expected": null
+    }
+  ]
+}

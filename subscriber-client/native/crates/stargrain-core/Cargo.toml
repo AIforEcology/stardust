@@ -1,0 +1,16 @@
+[package]
+name = "stargrain-core"
+description = "Shared core of the Stargrain native clients: reply detection, context accounting, token estimates, events, consent, outbox, Core client and display rules."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+regex-lite.workspace = true
+uuid.workspace = true

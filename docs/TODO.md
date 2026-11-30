@@ -101,6 +101,17 @@ Spec:
 - [ ] §22.5: change "purchases from Provider inventory" to "the Subscriber purchases from the Provider" ([operating model](architecture/impact-credits.md#operating-model-technology-and-connection-not-financial-brokerage))
 - [ ] §21.7.1: the table's last column is headed "Applies To", but the `D-LSS`, `D-LSC` and `D-CRU` rows hold a confidence value ("Modeled"). Fix the heading or the values, then re-export `schema/`
 
+### Native clients ([native-clients.md](architecture/native-clients.md))
+
+- [x] Phase 0: spec, shared Rust core (`subscriber-client/native/`), diagnostic CLI, shared adapter file, conformance vectors in the extension, SDK and core
+- [ ] Phase 1: local gateway (Anthropic, OpenAI, Gemini, Ollama; streaming) and OTLP receiver; Tauri desktop app for Windows and macOS; Linux builds produced
+- [ ] Phase 2: accessibility capture for Claude and ChatGPT desktop apps (macOS, Windows); Claude Desktop MCP bundle
+- [ ] Phase 3: Android app (store and full builds), share target, widget; install linking in Core
+- [ ] Phase 4: iPhone and iPad: Safari Web Extension, share extension, widgets
+- [ ] Phase 5 (provisional): Linux AT-SPI capture; `.deb` for Ubuntu and Debian, AppImage, Flatpak
+- [ ] Decide the open questions in native-clients.md §12 (source layer, Android distribution, adapter updates, install linking, signing accounts, crash reporting)
+- [ ] Browser extension: send no `user_id` with a key (Core sets it from the key). Today, after a Core reset, the retried event still names the old user and Core refuses it (403), so one event is lost. The native core already does this
+
 ### Testing and fixes
 
 - [ ] Long-running test of the scheduled pricing refresh (`STARDUST_PRICING_REFRESH=<hours>`)

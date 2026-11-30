@@ -45,6 +45,7 @@ REQUIRED_CHECKS=(
   "browser-extension"
   "extension-version"
   "sdk-js"
+  "native"
   "e2e-sandbox"
   "ledger"
   "deploy-scripts"
