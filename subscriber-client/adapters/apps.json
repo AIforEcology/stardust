@@ -1,0 +1,89 @@
+{
+  "$comment": "AI-company adapters shared by every Stargrain client (docs/architecture/native-clients.md §5). Data only: parsers are named functions in stargrain-core. A surface with verified: null has not been checked on the live app, and native clients don't capture on it until it is.",
+  "version": 1,
+  "apps": [
+    {
+      "id": "claude",
+      "name": "Claude",
+      "company": "Anthropic",
+      "provider": "anthropic",
+      "model_parser": "claude_label",
+      "status": "launch",
+      "surfaces": {
+        "web": { "hosts": ["claude.ai"], "verified": "2026-10-21" },
+        "macos": { "bundle_id": "com.anthropic.claudefordesktop", "verified": null },
+        "windows": { "process": "claude.exe", "verified": null },
+        "android": { "package": "com.anthropic.claude", "verified": null }
+      },
+      "api": { "format": "anthropic", "hosts": ["api.anthropic.com"] }
+    },
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "company": "OpenAI",
+      "provider": "openai",
+      "model_parser": "chatgpt_slug",
+      "status": "launch",
+      "surfaces": {
+        "web": { "hosts": ["chatgpt.com", "chat.openai.com"], "verified": "2026-09-24" },
+        "macos": { "bundle_id": "com.openai.chat", "verified": null },
+        "windows": { "process": "chatgpt.exe", "verified": null },
+        "android": { "package": "com.openai.chatgpt", "verified": null }
+      },
+      "api": { "format": "openai", "hosts": ["api.openai.com"] }
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "company": "Google",
+      "provider": "google",
+      "model_parser": "gemini_mode",
+      "status": "launch",
+      "surfaces": {
+        "web": { "hosts": ["gemini.google.com"], "verified": "2026-09-24" },
+        "android": { "package": "com.google.android.apps.bard", "verified": null }
+      },
+      "api": { "format": "gemini", "hosts": ["generativelanguage.googleapis.com", "aiplatform.googleapis.com"] }
+    },
+    {
+      "id": "copilot",
+      "name": "Copilot",
+      "company": "Microsoft",
+      "provider": "microsoft",
+      "model_parser": null,
+      "status": "planned",
+      "surfaces": { "web": { "hosts": ["copilot.microsoft.com"], "verified": null } },
+      "api": null
+    },
+    {
+      "id": "perplexity",
+      "name": "Perplexity",
+      "company": "Perplexity",
+      "provider": "perplexity",
+      "model_parser": null,
+      "status": "planned",
+      "surfaces": { "web": { "hosts": ["www.perplexity.ai", "perplexity.ai"], "verified": null } },
+      "api": null
+    },
+    {
+      "id": "le-chat",
+      "name": "Le Chat",
+      "company": "Mistral AI",
+      "provider": "mistral",
+      "model_parser": null,
+      "status": "planned",
+      "surfaces": { "web": { "hosts": ["chat.mistral.ai"], "verified": null } },
+      "api": null
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama (local models)",
+      "company": "Ollama",
+      "provider": "ollama",
+      "model_parser": null,
+      "status": "planned",
+      "surfaces": {},
+      "api": { "format": "ollama", "hosts": ["127.0.0.1:11434", "localhost:11434"] }
+    }
+  ]
+}

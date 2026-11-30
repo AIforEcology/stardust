@@ -110,6 +110,22 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  native:
+    # Shared Rust core of the native clients and the diagnostic CLI (subscriber-client/native/,
+    # docs/architecture/native-clients.md). Its tests include the conformance vectors in
+    # subscriber-client/conformance/, which the browser-extension and sdk-js jobs also run.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: subscriber-client/native
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The runner image ships stable Rust with rustfmt and clippy.
+      - run: rustc --version && cargo --version
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
   e2e-sandbox:
     # Both SDKs end to end against a local Core with keys required and the sandbox provider
     # (scripts/e2e_local.sh): metering, summary, sandbox quote, order and certificate. The admin token
