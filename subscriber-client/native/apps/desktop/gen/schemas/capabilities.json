@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"The panel window: the app's own commands and listening for its update event. Nothing else (no file system, shell or network access from the page).","local":true,"windows":["panel"],"permissions":["core:event:default"]}}
