@@ -10,6 +10,9 @@ Versions follow [Semantic Versioning](https://semver.org/). The format follows [
 
 ## Unreleased
 
+### Fixed
+- **Browser extension:** after a Core reset, the first event was lost. The extension re-registered and retried, but the retry still named the old user, so Core refused it (403). Events sent with a key now name no user (Core takes it from the key); a Core without keys still gets the local ID. Also, the popup and the service worker could register at the same moment, leaving two installs in Core and an event under a user the popup's total doesn't show; registration now runs under a Web Lock shared by both, and a retry forgets the stored key only if it's still the one that failed. Checked in Chromium against a local Core reset between two events. Not yet released: needs a version bump and store upload.
+
 ### Added
 - **Spec 1.8:** the native clients. §2 adds the Stardust Native Apps layer; §7's `source_layer` adds `native_app`, for usage a native app measures from the screen; §12.1 adds rows for native desktop and mobile AI apps, any app's API traffic and AI coding tools; new §12.10 covers capture paths per platform, the local gateway, AI coding-tool telemetry (OTLP as JSON or protobuf, a transport detail that doesn't change what reaches Core), source layers and install registration. New `docs/stardust-spec-v1.8.docx` and Telemetry Specification T1.7 (§7 changed). `schema/` re-exported (still 218 field codes and 18 MCP tools), `usage-event.schema.json` accepts `native_app`, and every package now declares spec 1.8.
 - **stardust-core:** accepts `source_layer` `native_app`; it is stored and exported like the other layers and changes no figures. `POST /v1/installs` takes an optional `{"client": "desktop"}` (`browser-extension`, `desktop`, `cli`, `android`, `ios`) and records it in the key's label; without it the install is a browser extension, and an unknown client still registers.
