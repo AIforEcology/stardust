@@ -110,7 +110,7 @@ Spec:
 - [ ] Phase 4: iPhone and iPad: Safari Web Extension, share extension, widgets
 - [ ] Phase 5 (provisional): Linux AT-SPI capture; `.deb` for Ubuntu and Debian, AppImage, Flatpak
 - [ ] Decide the open questions in native-clients.md §12 (source layer, Android distribution, adapter updates, install linking, signing accounts, crash reporting)
-- [ ] Browser extension: send no `user_id` with a key (Core sets it from the key). Today, after a Core reset, the retried event still names the old user and Core refuses it (403), so one event is lost. The native core already does this
+- [x] Browser extension: send no `user_id` with a key (Core sets it from the key). Today, after a Core reset, the retried event still names the old user and Core refuses it (403), so one event is lost. The native core already does this
 
 ### Testing and fixes
 

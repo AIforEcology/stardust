@@ -1,3 +1,5 @@
+import type { UsageEvent } from "./types.ts";
+
 export interface Settings {
   apiBase: string;
   /** Site ids the user has opted in to measuring (spec §14.1: explicit opt-in). */
@@ -94,13 +96,18 @@ async function isRevoked(r: Response): Promise<boolean> {
  * reset), register once more and retry. If Core says the key was revoked, never re-register:
  * that would undo the revocation. Throws KeyRevokedError instead.
  */
-export async function coreFetch(path: string, init: RequestInit = {}): Promise<{ r: Response; userId: string }> {
+export async function coreFetch(
+  path: string,
+  init: RequestInit | ((creds: Credentials, settings: Settings) => RequestInit) = {},
+): Promise<{ r: Response; userId: string }> {
   const settings = await getSettings();
   for (let attempt = 0; ; attempt++) {
     const creds = await getCredentials(settings.apiBase);
-    const headers = new Headers(init.headers);
+    // Built per attempt, so a retry after re-registering matches the credentials it sends.
+    const req = typeof init === "function" ? init(creds, settings) : init;
+    const headers = new Headers(req.headers);
     if (creds.key) headers.set("authorization", `Bearer ${creds.key}`);
-    const r = await fetch(`${settings.apiBase}${path}`, { ...init, headers });
+    const r = await fetch(`${settings.apiBase}${path}`, { ...req, headers });
     if (r.status === 401 && creds.key) {
       if (await isRevoked(r)) throw new KeyRevokedError();
       if (attempt === 0) {
@@ -110,6 +117,20 @@ export async function coreFetch(path: string, init: RequestInit = {}): Promise<{
     }
     return { r, userId: creds.userId ?? settings.userId };
   }
+}
+
+/**
+ * Send a usage event to Core. With a key the event carries no user_id: Core records it under the
+ * key's user, so an event retried after re-registering (new key, new user) isn't refused as
+ * someone else's. Only a Core that issues no keys (a local Core) gets the local userId.
+ */
+export async function postEvent(event: UsageEvent): Promise<Response> {
+  const { r } = await coreFetch("/v1/events", (creds, settings) => {
+    const { user_id: _, ...rest } = event;
+    const body = creds.key ? rest : { ...rest, user_id: settings.userId };
+    return { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
+  });
+  return r;
 }
 
 /** The user id to put on events and summary queries for the current Core. */

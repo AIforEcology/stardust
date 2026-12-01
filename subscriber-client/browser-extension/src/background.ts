@@ -3,7 +3,7 @@
 
 import { isoWithOffset } from "./estimate.ts";
 import { badgeText, GRADE_COLORS } from "./format.ts";
-import { coreFetch, currentUserId, getSettings } from "./settings.ts";
+import { getSettings, postEvent } from "./settings.ts";
 import { siteById } from "./sites.ts";
 import type { EnrichedEvent, Message, TabState, UsageEvent } from "./types.ts";
 
@@ -14,11 +14,7 @@ import type { EnrichedEvent, Message, TabState, UsageEvent } from "./types.ts";
 export const TEST_SAMPLE = { provider: "anthropic", model: "claude-sonnet-5-5", tokensIn: 1000, tokensOut: 250 };
 
 async function send(event: UsageEvent): Promise<EnrichedEvent> {
-  const { r } = await coreFetch("/v1/events", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(event),
-  });
+  const r = await postEvent(event);
   if (!r.ok) throw new Error(`Stargrain Core returned ${r.status}`);
   return (await r.json()) as EnrichedEvent;
 }
@@ -41,7 +37,6 @@ async function record(tabId: number, event: UsageEvent): Promise<void> {
 chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
   void (async () => {
     const { enabledSites } = await getSettings();
-    const userId = await currentUserId();
     if (msg.type === "stargrain:usage") {
       const tabId = sender.tab?.id;
       const site = siteById(msg.siteId);
@@ -55,7 +50,6 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
         tokens_in: msg.tokensIn,
         tokens_out: msg.tokensOut,
         tokens_estimated: true,
-        user_id: userId,
       });
     } else if (msg.type === "stargrain:test-event") {
       await record(msg.tabId, {
@@ -66,7 +60,6 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
         tokens_in: TEST_SAMPLE.tokensIn,
         tokens_out: TEST_SAMPLE.tokensOut,
         tokens_estimated: true,
-        user_id: userId,
       });
     }
   })().finally(() => sendResponse({ done: true }));
