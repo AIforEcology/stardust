@@ -25,7 +25,7 @@
     "gemini"
   ],
   "stardust": {
-    "specVersion": "1.7"
+    "specVersion": "1.8"
   },
   "type": "module",
   "main": "dist/index.js",

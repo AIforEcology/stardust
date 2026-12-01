@@ -137,4 +137,4 @@ STARGRAIN_API_KEY=sdk_... node scripts/e2e_sandbox.mjs            # JavaScript S
 
 - The full REST API, scopes and sandbox rules: [`middleware/README.md`](../middleware/README.md)
 - OpenTelemetry: both SDKs can also emit standard GenAI spans ([attributes](../schema/otel-attributes.md))
-- The spec: [`docs/`](README.md) (v1.7) and its [summary](stardust-summary.pdf)
+- The spec: [`docs/`](README.md) (v1.8) and its [summary](stardust-summary.pdf)

@@ -14,6 +14,8 @@ class SourceLayer(str, Enum):
     chat_plugin = "chat_plugin"
     browser_ext = "browser_ext"
     infra_agent = "infra_agent"
+    # Spec v1.8 (§7, §12.10): usage a native app measures from the screen (accessibility capture, a shared conversation).
+    native_app = "native_app"
 
 
 class ConfidenceTier(str, Enum):

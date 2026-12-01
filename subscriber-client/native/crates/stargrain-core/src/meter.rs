@@ -400,7 +400,7 @@ impl<'a> Meter<'a> {
             source_layer: if obs.surface == Surface::Web {
                 SourceLayer::BrowserExt
             } else {
-                SourceLayer::ChatPlugin
+                SourceLayer::NativeApp
             },
             provider: adapter.provider.clone(),
             model,
@@ -447,7 +447,7 @@ impl<'a> Meter<'a> {
         };
         let event = UsageEvent {
             event_id: None,
-            source_layer: SourceLayer::ChatPlugin,
+            source_layer: SourceLayer::NativeApp,
             provider: adapter.provider.clone(),
             model: model_label
                 .and_then(|l| adapter.parse_model(l))
@@ -466,7 +466,7 @@ impl<'a> Meter<'a> {
     pub fn send_test(&mut self) -> Delivery {
         let event = UsageEvent {
             event_id: None,
-            source_layer: SourceLayer::ChatPlugin,
+            source_layer: SourceLayer::NativeApp,
             provider: TEST_SAMPLE.provider.into(),
             model: TEST_SAMPLE.model.into(),
             region: None,

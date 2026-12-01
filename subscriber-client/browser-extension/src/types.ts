@@ -1,6 +1,6 @@
 // Mirrors schema/usage-event.schema.json and schema/enriched-event.schema.json (spec §7).
 
-export type SourceLayer = "chat_plugin" | "browser_ext" | "infra_agent";
+export type SourceLayer = "chat_plugin" | "browser_ext" | "infra_agent" | "native_app";
 export type ConfidenceTier = "measured" | "modeled" | "estimated";
 
 export interface UsageEvent {

@@ -36,7 +36,7 @@ One `stardust.impact` span (kind `INTERNAL`) per enriched event, from resource `
 | `gen_ai.usage.cache_read.input_tokens` | int | Cached input tokens |
 | `cloud.region` | string | Processing region. It's a span attribute because Core's resource isn't the workload's |
 | `stardust.event_id` | string | Stardust event UUID |
-| `stardust.source_layer` | string | `chat_plugin` / `browser_ext` / `infra_agent` |
+| `stardust.source_layer` | string | `chat_plugin` / `browser_ext` / `infra_agent` / `native_app` |
 | `stardust.job.sji` | string | Stardust Job Identifier (§5.3) |
 | `stardust.tokens.estimated` | bool | Tokens were estimated, not read from a usage payload |
 | `stardust.cost.usd` | double | Cost; **omitted** when unknown |

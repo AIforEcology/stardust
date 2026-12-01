@@ -21,7 +21,7 @@ The open standard shared by every part of Stardust (spec §17.1). Anyone can emi
 `spec-version.json`, `field-codes.json` and `mcp-tools.json` aren't JSON Schemas. They're data exported from the spec, and conformance tests compare the code against them. Don't edit them by hand: change the spec, then re-export (needs Python 3 and `lxml`):
 
 ```bash
-python docs/tools/stardust_telemetry_sync.py export docs/stardust-spec-v1.4.docx schema/
+python docs/tools/stardust_telemetry_sync.py export docs/stardust-spec-v1.8.docx schema/
 ```
 
 Only the `generated` date changes when the spec hasn't.

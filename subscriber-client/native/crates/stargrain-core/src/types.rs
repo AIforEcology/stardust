@@ -10,6 +10,8 @@ pub enum SourceLayer {
     ChatPlugin,
     BrowserExt,
     InfraAgent,
+    /// Spec v1.8 (§7, §12.10): usage a native app measures from the screen.
+    NativeApp,
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]

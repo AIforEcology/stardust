@@ -72,6 +72,18 @@ def test_rejects_content_and_unknown_fields(client):
     assert client.post("/v1/events", json={**EVENT, "tokens_in": -1}).status_code == 422
 
 
+def test_native_app_source_layer(client):
+    """Spec v1.8 §7: usage a native app measures from the screen. Same figures as any other layer."""
+    native = client.post("/v1/events", json={**EVENT, "source_layer": "native_app", "tokens_estimated": True})
+    assert native.status_code == 200, native.text
+    assert native.json()["source_layer"] == "native_app"
+    plugin = client.post("/v1/events", json={**EVENT, "source_layer": "chat_plugin", "tokens_estimated": True}).json()
+    assert native.json()["energy_wh"] == plugin["energy_wh"] and native.json()["cost_usd"] == plugin["cost_usd"]
+    assert client.post("/v1/events", json={**EVENT, "source_layer": "desktop"}).status_code == 422
+    r = client.post("/v1/events", json={**EVENT, "source_layer": "desktop"})
+    assert any("source_layer" in [str(x) for x in d.get("loc", [])] for d in r.json()["detail"]), r.text
+
+
 def test_cached_tokens(client):
     r = client.post("/v1/events", json={**EVENT, "tokens_cached_in": 400})
     assert r.status_code == 200
