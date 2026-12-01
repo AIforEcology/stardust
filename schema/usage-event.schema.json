@@ -25,7 +25,8 @@
           "enum": [
             "chat_plugin",
             "browser_ext",
-            "infra_agent"
+            "infra_agent",
+            "native_app"
           ]
         },
         "provider": {

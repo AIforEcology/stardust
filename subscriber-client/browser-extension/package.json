@@ -5,7 +5,7 @@
   "description": "Stargrain browser extension (Chrome/Edge, Manifest V3): meters AI chat usage and shows the Stargrain indicator code.",
   "license": "Apache-2.0",
   "stardust": {
-    "specVersion": "1.7"
+    "specVersion": "1.8"
   },
   "type": "module",
   "scripts": {

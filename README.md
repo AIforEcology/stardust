@@ -4,7 +4,7 @@
 
 **The open-source code behind the Omnigauge Suite.** It meters AI and cloud usage. Wherever a token is generated or a query runs, it records what was used, what it cost, and what it cost the planet (electricity, CO₂e, water). It shows the result as a compact code such as `B2-M`, and it can route residual emissions to vetted carbon-removal providers. The [Stargrain browser extension](subscriber-client/browser-extension/), the AIforE Subscriber Plugin, is its first public app.
 
-A project of [AI for Ecology](https://aifore.org). See the [spec (v1.4) and summary](docs/).
+A project of [AI for Ecology](https://aifore.org). See the [spec (v1.8) and summary](docs/).
 
 ## How it fits together
 

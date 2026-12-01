@@ -294,7 +294,7 @@ Event fields are unchanged (`schema/usage-event.schema.json`). How each path fil
 
 | Path | `source_layer` | `tokens_estimated` | Confidence |
 |---|---|---|---|
-| Accessibility capture, share sheet | `chat_plugin` until spec v1.8 adds `native_app` ([§12](#12-decisions), decision 1) | `true` | Estimated |
+| Accessibility capture, share sheet | `native_app` (spec v1.8 §7, §12.10). A Core older than v1.8 answers 422, and the client resends the event as `chat_plugin` | `true` | Estimated |
 | Gateway, OTLP receiver, local models | `infra_agent` | `false` | Measured tokens |
 | Safari Web Extension on iOS | `browser_ext` | `true` | Estimated |
 
@@ -313,7 +313,7 @@ Local storage, per install (the `KeyValueStore` port):
 | Change | Why | Phase |
 |---|---|---|
 | Link installs: a pairing code that joins several installs (extension, desktop, phone) under one user ID for combined totals, plus a recovery code | People use several devices | 3 |
-| A `native_app` source layer (spec v1.8) | Tell desktop and mobile captures apart from chat plugins in reports | Before 2 |
+| A `native_app` source layer (spec v1.8) | Tell desktop and mobile captures apart from chat plugins in reports. **Done** with spec v1.8 | Before 2 |
 | Batch ingestion (`POST /v1/events` with an array) | Outbox flushes after long offline periods | 2 |
 | Say which client registered (`POST /v1/installs` with `{"client": "desktop"}`) | Operators can tell installs apart in the key list. **Done** in Phase 1: the key's label is "desktop install", "cli install" and so on; no body still means a browser extension | 1 |
 
@@ -386,7 +386,7 @@ Decided 2026-11-30. The reasoning, with pros and cons, is in AIforE's decisions 
 
 | # | Question | Decision | What follows |
 |---|---|---|---|
-| 1 | Source layer for native captures | Use `chat_plugin` for now; add `native_app` in spec v1.8 | A spec change, a schema export and a Core release, before Phase 2 starts capturing desktop apps |
+| 1 | Source layer for native captures | Use `chat_plugin` for now; add `native_app` in spec v1.8 | **Done:** spec v1.8 (§7, §12.10), the schema and Core accept `native_app`, and the native core sends it, falling back to `chat_plugin` for an older Core |
 | 2 | Google Play and the Android accessibility build | Don't apply at launch. The **store** build goes on Play; the **full** build on GitHub Releases and F-Droid. Apply later, with evidence from real users | Two Android build flavors in Phase 3 ([§9.3](#93-store-policy)). On Android 13 and later, the full build's users must allow "restricted settings" before enabling accessibility; the setup screens explain it |
 | 3 | Adapter updates between releases | Bundled inside releases only. Signed adapter packs are deferred | A fast patch-release pipeline and a weekly live check of each adapter. Revisit once accessibility capture has shipped. `adapters/apps.json` keeps its `version` field so packs can be added later |
 | 4 | Linking installs across devices | A pairing code, plus a downloadable recovery code. Accounts later, optional, mainly for organizations, built with the MCP server's OAuth sign-in. Measuring never requires an account | Core: pairing and recovery endpoints (Phase 3, [§8.1](#81-core-changes-wanted-later)). Installs stay anonymous |

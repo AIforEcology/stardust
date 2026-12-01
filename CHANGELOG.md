@@ -10,6 +10,15 @@ Versions follow [Semantic Versioning](https://semver.org/). The format follows [
 
 ## Unreleased
 
+### Added
+- **Spec 1.8:** the native clients. §2 adds the Stardust Native Apps layer; §7's `source_layer` adds `native_app`, for usage a native app measures from the screen; §12.1 adds rows for native desktop and mobile AI apps, any app's API traffic and AI coding tools; new §12.10 covers capture paths per platform, the local gateway, AI coding-tool telemetry (OTLP as JSON or protobuf, a transport detail that doesn't change what reaches Core), source layers and install registration. New `docs/stardust-spec-v1.8.docx` and Telemetry Specification T1.7 (§7 changed). `schema/` re-exported (still 218 field codes and 18 MCP tools), `usage-event.schema.json` accepts `native_app`, and every package now declares spec 1.8.
+- **stardust-core:** accepts `source_layer` `native_app`; it is stored and exported like the other layers and changes no figures. `POST /v1/installs` takes an optional `{"client": "desktop"}` (`browser-extension`, `desktop`, `cli`, `android`, `ios`) and records it in the key's label; without it the install is a browser extension, and an unknown client still registers.
+- **Native clients** (`subscriber-client/native/`, design in `docs/architecture/native-clients.md`), Phases 0 and 1:
+  - `stargrain-core`, the shared Rust core: reply detection, context accounting, token estimates, events, consent, an offline outbox and the Core client, with test vectors shared with the browser extension and the JS SDK (`subscriber-client/conformance/`). Native captures are sent as `native_app`, and as `chat_plugin` to a Core older than spec 1.8.
+  - `stargrain-gateway`, a loopback API proxy for Anthropic, OpenAI, Gemini and Ollama that measures token usage from responses, including streams, and an OTLP receiver (JSON or protobuf, optionally gzip) for Claude Code, Codex CLI and Gemini CLI.
+  - `stargrain`, a diagnostic CLI, and the Stargrain desktop app (Tauri) for Windows and macOS (Linux provisional), built on all three in the new `desktop.yml` workflow.
+  - `subscriber-client/adapters/apps.json`: one entry per AI product, shared by every client.
+
 ### Changed
 - **Browser extension 0.1.5:** Stargrain now says it is part of the **Omnigauge Suite**: in the extension description, the store listing, and a new "Omnigauge Suite" link in the popup footer (aifore.org/omnigauge.html). The popup has a new **Take action** section, grayed out, collapsed and marked "Coming soon": Remediate, Recycled and Renewable, each showing the CO₂e, water or electricity it would offset, with a "Join the marketplace" link for providers as the only live link. Opening it sends nothing. The store package is renamed `stargrain-extension.zip`.
 

@@ -18,6 +18,8 @@ use stargrain_core::tracker::TurnKind;
 #[derive(Default)]
 struct FakeCore {
     online: RefCell<bool>,
+    /// Behaves like a Core older than spec v1.8, which rejects source_layer native_app.
+    pre_v18: RefCell<bool>,
     keys: RefCell<HashMap<String, (String, bool)>>, // key -> (user_id, revoked)
     events: RefCell<Vec<Value>>,
     registrations: RefCell<u32>,
@@ -92,6 +94,13 @@ impl HttpTransport for FakeCore {
                     Err((s, b)) => return Self::respond(s, b),
                 };
                 let mut ev: Value = serde_json::from_slice(req.body.as_deref().unwrap()).unwrap();
+                if *self.pre_v18.borrow() && ev["source_layer"] == "native_app" {
+                    // What FastAPI answers for an enum value it doesn't know.
+                    return Self::respond(
+                        422,
+                        json!({"detail": [{"type": "enum", "loc": ["body", "source_layer"], "msg": "Input should be 'chat_plugin', 'browser_ext' or 'infra_agent'"}]}),
+                    );
+                }
                 if ev["tokens_in"].is_null() {
                     return Self::respond(422, json!({"detail": "invalid"}));
                 }
@@ -261,7 +270,7 @@ fn native_capture_counts_new_replies_like_the_extension() {
     assert!(e.tokens_estimated);
     assert_eq!(e.model, "claude-opus-5-5");
     assert_eq!(e.provider, "anthropic");
-    assert_eq!(serde_json::to_value(e.source_layer).unwrap(), "chat_plugin");
+    assert_eq!(serde_json::to_value(e.source_layer).unwrap(), "native_app");
     let status = m.status("claude", Surface::Macos);
     assert_eq!(status.replies_sent, 1);
     assert_eq!(
@@ -463,5 +472,32 @@ fn registration_says_which_client_it_is() {
         *core2.clients.borrow(),
         vec![None],
         "no client named: no body, as the extension does"
+    );
+}
+
+#[test]
+fn an_older_core_gets_native_captures_as_chat_plugin() {
+    let (core, store) = (FakeCore::new(), MemoryStore::default());
+    *core.pre_v18.borrow_mut() = true;
+    let mut m = Meter::new(&core, &store, &CLOCK);
+    let e = sent(&m.record_shared("claude", 4000, 1200, Some("Model: Opus 5.5"))).clone();
+    assert_eq!(serde_json::to_value(e.source_layer).unwrap(), "chat_plugin");
+    assert_eq!(e.model, "claude-opus-5-5");
+    // A current Core keeps native_app.
+    *core.pre_v18.borrow_mut() = false;
+    let e = sent(&m.record_shared("claude", 10, 10, None)).clone();
+    assert_eq!(serde_json::to_value(e.source_layer).unwrap(), "native_app");
+    // Measured usage is infra_agent and never needs the fallback.
+    *core.pre_v18.borrow_mut() = true;
+    let u = Usage {
+        provider: Provider::Anthropic,
+        model: "claude-haiku-4-5".into(),
+        tokens_in: 5,
+        tokens_out: 6,
+        tokens_cached_in: None,
+    };
+    assert_eq!(
+        serde_json::to_value(sent(&m.record_measured(&u)).source_layer).unwrap(),
+        "infra_agent"
     );
 }

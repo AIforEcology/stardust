@@ -14,7 +14,7 @@ use serde_json::Value;
 
 use crate::settings;
 use crate::store::{get_as, set_as, KeyValueStore, StoreError};
-use crate::types::{EnrichedEvent, Summary, UsageEvent};
+use crate::types::{EnrichedEvent, SourceLayer, Summary, UsageEvent};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct HttpRequest {
@@ -89,6 +89,20 @@ pub struct Credentials {
 
 fn cred_key(api_base: &str) -> String {
     format!("auth:{api_base}")
+}
+
+/// Whether a 422 from Core is about `source_layer` (FastAPI lists the field in `detail[].loc`).
+fn rejects_source_layer(body: &[u8]) -> bool {
+    serde_json::from_slice::<Value>(body)
+        .ok()
+        .and_then(|v| v.get("detail").and_then(Value::as_array).cloned())
+        .is_some_and(|d| {
+            d.iter().any(|e| {
+                e.get("loc")
+                    .and_then(Value::as_array)
+                    .is_some_and(|l| l.iter().any(|x| x == "source_layer"))
+            })
+        })
 }
 
 /// Percent-encode a query value (RFC 3986 unreserved characters pass through).
@@ -249,7 +263,17 @@ impl<'a> CoreClient<'a> {
             None => Some(settings::load(self.store)?.user_id),
         };
         let body = serde_json::to_value(&event).expect("event serializes");
-        let r = self.fetch("POST", "/v1/events", Some(&body))?;
+        let mut r = self.fetch("POST", "/v1/events", Some(&body))?;
+        // A Core older than spec v1.8 doesn't know native_app (spec §12.10): send it as chat_plugin,
+        // the layer native captures used before.
+        if r.status == 422
+            && event.source_layer == SourceLayer::NativeApp
+            && rejects_source_layer(&r.body)
+        {
+            event.source_layer = SourceLayer::ChatPlugin;
+            let body = serde_json::to_value(&event).expect("event serializes");
+            r = self.fetch("POST", "/v1/events", Some(&body))?;
+        }
         if !r.ok() {
             return Err(ClientError::Status(r.status));
         }

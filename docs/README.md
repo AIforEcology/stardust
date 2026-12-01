@@ -2,7 +2,14 @@
 
 ## Specification
 
-- [`stardust-spec-v1.7.docx`](stardust-spec-v1.7.docx): **current.** *AIForE Sustainable Ecosystems SDK with Telemetry for Big Data*, product specification v1.7 (draft).
+- [`stardust-spec-v1.8.docx`](stardust-spec-v1.8.docx): **current.** *AIForE Sustainable Ecosystems SDK with Telemetry for Big Data*, product specification v1.8 (draft).
+  - New in v1.8: the native clients.
+    - §2: the Stardust Native Apps layer
+    - §7: `source_layer` adds `native_app`, for usage a native app measures from the screen
+    - §12.1: rows for native desktop and mobile AI apps, any app's API traffic and AI coding tools
+    - §12.10, native clients: capture paths per platform, the local gateway, AI coding-tool telemetry, source layers and install registration. The gateway accepts OTLP logs as JSON or protobuf; that is a transport detail and doesn't change what reaches Core
+    - Design: [`architecture/native-clients.md`](architecture/native-clients.md)
+- [`stardust-spec-v1.7.docx`](stardust-spec-v1.7.docx): the previous version, kept for reference.
   - New in v1.7: §21.10, grid flexibility telemetry: how curtailment capacity, response speed and compliance are measured and audited. Fields `FEV`, `FMD`, `FDS`, `DET`, `FBL`, `BLV`, `FMT`, `LKG`, `FRB`, `FWI` and derived `D-FRL`, `D-FRT`, `D-FDR`, `D-FPR`, `D-FSD`, `D-FNR`, `D-FEC`, `D-FAV`, `D-FCR`, plus baseline rules (§21.10.3) and test events and verification (§21.10.4). Proposed for public comment in RFC 0001 §6.1.
 - [`stardust-spec-v1.6.docx`](stardust-spec-v1.6.docx): the previous version, kept for reference.
   - New in v1.6 (merged from Telemetry Specification T1.4 and the T1.5 time patch):
@@ -21,8 +28,9 @@
     - §23, the MCP interface: Subscriber reporting, Provider insights and Operator lifecycle servers, with their tools, OAuth scopes and response conventions
     - §12.2 and §22.8.2 now say that write tools exist only on the operator server
 - [`stardust-spec-v1.2.docx`](stardust-spec-v1.2.docx): the previous version, kept for reference.
-- [`stardust-telemetry-spec-T1.6.docx`](stardust-telemetry-spec-T1.6.docx): the Telemetry Specification, a subset of v1.7 holding only the telemetry sections (now including §21.8, §21.9 and §21.10), for editing on its own. Edits merge back into the master with [`tools/stardust_telemetry_sync.py`](tools/stardust_telemetry_sync.py).
-- [`stardust-telemetry-spec-T1.5.docx`](stardust-telemetry-spec-T1.5.docx): the previous Telemetry Specification (a subset of v1.6), kept for reference.
+- [`stardust-telemetry-spec-T1.7.docx`](stardust-telemetry-spec-T1.7.docx): the Telemetry Specification, a subset of v1.8 holding only the telemetry sections (including §21.8, §21.9 and §21.10), for editing on its own. Edits merge back into the master with [`tools/stardust_telemetry_sync.py`](tools/stardust_telemetry_sync.py).
+- [`stardust-telemetry-spec-T1.6.docx`](stardust-telemetry-spec-T1.6.docx): the previous Telemetry Specification (a subset of v1.7), kept for reference.
+- [`stardust-telemetry-spec-T1.5.docx`](stardust-telemetry-spec-T1.5.docx): an earlier Telemetry Specification (a subset of v1.6), kept for reference.
 - [`stardust-telemetry-spec-T1.2.docx`](stardust-telemetry-spec-T1.2.docx): the earlier Telemetry Specification (a subset of v1.4), kept for reference.
 - [`stardust-summary.pdf`](stardust-summary.pdf): four-page project summary with the data-flow, marketplace and right-sizing diagrams (written for v0.9).
 
