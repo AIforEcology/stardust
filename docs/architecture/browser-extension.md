@@ -232,6 +232,11 @@ flowchart TD
 
 An operator's revocation therefore sticks. Before PR #44 the extension re-registered after any 401, so a revoked install fetched a new key and carried on, with its totals restarting under a new ID.
 
+Two more rules keep events from being lost or misfiled around a re-registration:
+
+- **Events name no user when sent with a key.** Core records a keyed event under the key's user and refuses one naming a different user (`403`). The request body is built for each attempt from the credentials actually sent (`sendEvent` in `settings.ts`), so the retry after re-registering is accepted under the new user. Before this, the retry still named the old user, Core refused it, and that event was lost. A Core that issues no keys still gets the local ID.
+- **One registration at a time across the extension.** The popup and the service worker are separate contexts and can both find no key at once (the first event while the popup opens, or both after a Core reset). Registering and forgetting keys run under a Web Lock (`stargrain-credentials`), and a retry forgets the stored key only if it is still the one that failed. Before this, both could register: Core held two installs, and an event could land under a user the popup's total doesn't show.
+
 ### 3.7 Using a self-hosted Core
 
 The user types a Core address in the popup. Localhost and the default Core need no prompt. Any other address triggers `chrome.permissions.request` for that one origin, using the manifest's optional host permissions. Nothing changes if the user declines. Credentials are kept separately for each address.
