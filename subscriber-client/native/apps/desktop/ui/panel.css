@@ -45,3 +45,6 @@ html, body { min-height: 100%; }
 .err { color: #f0a030; }
 pre.setup { margin: 4px 0 0; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; font: 11px/1.5 ui-monospace, monospace; white-space: pre-wrap; word-break: break-all; user-select: all; }
 .setup-name { font-size: 11px; color: var(--muted); margin-top: 8px; }
+label.switch.tool { padding: 3px 0; gap: 8px; }
+label.switch.tool > span { display: flex; flex-direction: column; }
+.tool-note { margin: 0; }

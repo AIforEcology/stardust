@@ -67,6 +67,52 @@ function renderGateway(g) {
     ? `Running on 127.0.0.1:${g.port}: ${h.measured} API responses and ${h.otlp_records} coding-tool requests measured.`
     : "Off.";
   $("gateway-setup-box").hidden = !g.running;
+  $("tools-box").hidden = !g.running;
+  if (g.running) renderTools();
+}
+
+const TOOL_NOTES = {
+  "connected": "Measuring",
+  "not-connected": "Off",
+  "other-telemetry": "Sends its telemetry elsewhere, so it's left as it is.",
+};
+
+/** One row per installed coding tool, with its own switch. */
+async function renderTools(list) {
+  list ??= await invoke("tools");
+  const box = $("tools");
+  box.replaceChildren();
+  const installed = list.filter((t) => t.state !== "not-installed");
+  if (!installed.length) {
+    box.append(el("p", "note", "No coding tools found yet. Claude Code, Codex CLI and Gemini CLI are connected automatically once they're installed."));
+    return;
+  }
+  for (const t of installed) {
+    const switchable = t.state === "connected" || t.state === "not-connected";
+    const row = el("label", "switch tool");
+    const text = el("span", null, t.name);
+    const note = t.state === "unreadable"
+      ? `Couldn't read ${t.config_path}, so it's left as it is.`
+      : TOOL_NOTES[t.state];
+    text.append(el("span", "note tool-note", note));
+    row.append(text);
+    if (switchable) {
+      const input = el("input");
+      input.type = "checkbox";
+      input.checked = t.state === "connected";
+      input.addEventListener("change", async () => {
+        input.disabled = true;
+        try {
+          renderTools(await invoke("set_tool", { id: t.id, on: input.checked }));
+        } catch (err) {
+          $("gateway-status").textContent = String(err);
+          renderTools();
+        }
+      });
+      row.append(input);
+    }
+    box.append(row);
+  }
 }
 
 async function renderSetup() {
@@ -137,4 +183,6 @@ listen("stargrain://updated", () => {
 });
 
 refresh().then(() => ($("gateway-toggle").checked ? renderSetup() : null));
+// The app connects tools just after launch; show the result once it's done.
+listen("stargrain://updated", () => $("gateway-toggle").checked && renderSetup());
 refreshSummary();
