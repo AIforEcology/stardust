@@ -266,7 +266,7 @@ fn web_pages_and_foreign_hosts_are_refused() {
 }
 
 #[test]
-fn otlp_logs_need_the_token_and_json() {
+fn otlp_logs_need_the_token_and_a_known_encoding() {
     let s = setup();
     let a = agent();
     let doc = json!({"resourceLogs": [{"scopeLogs": [{"logRecords": [{"attributes": [
@@ -287,10 +287,17 @@ fn otlp_logs_need_the_token_and_json() {
     let r = a
         .post(&url)
         .header("authorization", "Bearer tok")
-        .header("content-type", "application/x-protobuf")
-        .send(&b"\x0a"[..])
+        .header("content-type", "text/plain")
+        .send("x")
         .unwrap();
     assert_eq!(r.status(), 415);
+    let r = a
+        .post(&url)
+        .header("authorization", "Bearer tok")
+        .header("content-type", "application/x-protobuf")
+        .send(&b"\x0a\x05"[..])
+        .unwrap();
+    assert_eq!(r.status(), 400, "truncated protobuf");
     let r = a
         .post(&url)
         .header("authorization", "Bearer tok")
@@ -303,4 +310,92 @@ fn otlp_logs_need_the_token_and_json() {
         (u.model.as_str(), u.tokens_in, u.tokens_out),
         ("claude-opus-5-5", 40, 60)
     );
+}
+
+/// What the fixture (tests/data/make_otlp_fixture.py) holds: Claude Code twice, Gemini CLI and Codex CLI.
+fn fixture_usage() -> Vec<(Provider, &'static str, u64, u64, Option<u64>)> {
+    vec![
+        (
+            Provider::Anthropic,
+            "claude-sonnet-5-5",
+            1062,
+            300,
+            Some(1000),
+        ),
+        (Provider::Anthropic, "claude-opus-5-5", 7, 9, None),
+        (Provider::Google, "gemini-3-pro", 35, 140, Some(10)),
+        (Provider::Openai, "gpt-5.6-codex", 500, 120, Some(200)),
+    ]
+}
+
+fn post_fixture(
+    s: &Setup,
+    ctype: &str,
+    body: Vec<u8>,
+    gzip: bool,
+) -> Vec<(Provider, String, u64, u64, Option<u64>)> {
+    let mut req = agent()
+        .post(format!("{}/v1/logs", s.base))
+        .header("authorization", "Bearer tok")
+        .header("content-type", ctype);
+    let body = if gzip {
+        req = req.header("content-encoding", "gzip");
+        let mut e = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        e.write_all(&body).unwrap();
+        e.finish().unwrap()
+    } else {
+        body
+    };
+    let mut r = req.send(&body[..]).unwrap();
+    assert_eq!(r.status(), 200);
+    let answer = r.body_mut().read_to_vec().unwrap();
+    if ctype.contains("protobuf") {
+        assert!(answer.is_empty(), "an empty ExportLogsServiceResponse");
+        assert_eq!(
+            r.headers().get("content-type").unwrap(),
+            "application/x-protobuf"
+        );
+    }
+    (0..4)
+        .map(|_| usage(&s.rx))
+        .map(|u| {
+            (
+                u.provider,
+                u.model,
+                u.tokens_in,
+                u.tokens_out,
+                u.tokens_cached_in,
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn claude_code_codex_and_gemini_telemetry_in_protobuf_json_and_gzip() {
+    let s = setup();
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+    let pb = std::fs::read(data.join("otlp-logs.pb")).unwrap();
+    let js = std::fs::read(data.join("otlp-logs.json")).unwrap();
+    let want: Vec<_> = fixture_usage()
+        .into_iter()
+        .map(|(p, m, i, o, c)| (p, m.to_owned(), i, o, c))
+        .collect();
+    assert_eq!(
+        post_fixture(&s, "application/x-protobuf", pb.clone(), false),
+        want,
+        "protobuf"
+    );
+    assert_eq!(
+        post_fixture(&s, "application/json", js, false),
+        want,
+        "JSON"
+    );
+    assert_eq!(
+        post_fixture(&s, "application/x-protobuf", pb, true),
+        want,
+        "gzip"
+    );
+    // Nothing else in the fixture (tool results, request events, deltas, failed completions) counted.
+    assert!(s.rx.recv_timeout(Duration::from_millis(300)).is_err());
+    assert_eq!(s.gw.health()["otlp_records"], 12);
 }

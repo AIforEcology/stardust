@@ -36,7 +36,7 @@ const GATEWAY_TOKEN: &str = "gateway_token";
 pub fn run(store: FileStore, rx: Receiver<Msg>, on_change: OnChange) {
     let transport = UreqTransport::new(concat!("stargrain-desktop/", env!("CARGO_PKG_VERSION")));
     let clock = LocalClock;
-    let mut meter = Meter::new(&transport, &store, &clock);
+    let mut meter = Meter::new(&transport, &store, &clock).client_kind("desktop");
     let badge = |m: &Meter| m.badge().map(|b| (b.text, b.color));
     on_change(badge(&meter));
 

@@ -134,34 +134,64 @@ fn receive_otlp(ctx: &Context, mut req: tiny_http::Request, path: &str) {
             );
         }
     }
-    let ctype = header(&req, "content-type").unwrap_or_default();
-    if !ctype.contains("json") {
+    let ctype = header(&req, "content-type")
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let protobuf = ctype.contains("protobuf");
+    if !protobuf && !ctype.contains("json") {
         return respond_json(
             req,
             415,
-            json!({"error": "send OTLP as JSON: set OTEL_EXPORTER_OTLP_PROTOCOL=http/json"}),
+            json!({"error": "send OTLP/HTTP as JSON or protobuf"}),
         );
     }
+    let gzip = header(&req, "content-encoding").is_some_and(|e| e.eq_ignore_ascii_case("gzip"));
     let mut body = Vec::new();
-    if req
-        .as_reader()
-        .take(MAX_REQUEST_BYTES as u64)
-        .read_to_end(&mut body)
-        .is_err()
-    {
+    let limit = MAX_REQUEST_BYTES as u64 + 1;
+    let read = if gzip {
+        // Bounded after decompression too, so a small compressed body can't expand without limit.
+        flate2::read::GzDecoder::new(req.as_reader())
+            .take(limit)
+            .read_to_end(&mut body)
+    } else {
+        req.as_reader().take(limit).read_to_end(&mut body)
+    };
+    if read.is_err() {
         return respond_json(req, 400, json!({"error": "unreadable body"}));
+    }
+    if body.len() > MAX_REQUEST_BYTES {
+        return respond_json(req, 413, json!({"error": "request too large"}));
     }
     // Metrics and traces are accepted and ignored, so exporters configured for them don't error.
     if path == "/v1/logs" {
-        let Ok(doc) = serde_json::from_slice::<Value>(&body) else {
-            return respond_json(req, 400, json!({"error": "not JSON"}));
+        let doc = if protobuf {
+            crate::protobuf::logs_request_to_json(&body).map_err(|e| e.0.to_owned())
+        } else {
+            serde_json::from_slice::<Value>(&body).map_err(|e| e.to_string())
+        };
+        let doc = match doc {
+            Ok(d) => d,
+            Err(e) => {
+                return respond_json(
+                    req,
+                    400,
+                    json!({"error": format!("not an OTLP logs export: {e}")}),
+                )
+            }
         };
         for usage in otlp::usage_from_logs(&doc) {
             ctx.stats.otlp_records.fetch_add(1, Ordering::Relaxed);
             let _ = ctx.usage_tx.send(usage);
         }
     }
-    respond_json(req, 200, json!({}))
+    // OTLP answers in the request's encoding: an empty Export*ServiceResponse.
+    if protobuf {
+        let h = tiny_http::Header::from_bytes("content-type", "application/x-protobuf")
+            .expect("valid header");
+        let _ = req.respond(tiny_http::Response::from_data(Vec::new()).with_header(h));
+    } else {
+        respond_json(req, 200, json!({}));
+    }
 }
 
 /// Model named in the request, used when the response doesn't name one: the JSON body's `model`,

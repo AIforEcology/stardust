@@ -106,11 +106,23 @@ fn encode_query(s: &str) -> String {
 pub struct CoreClient<'a> {
     transport: &'a dyn HttpTransport,
     store: &'a dyn KeyValueStore,
+    client: Option<&'static str>,
 }
 
 impl<'a> CoreClient<'a> {
     pub fn new(transport: &'a dyn HttpTransport, store: &'a dyn KeyValueStore) -> Self {
-        Self { transport, store }
+        Self {
+            transport,
+            store,
+            client: None,
+        }
+    }
+
+    /// Which client this is (`desktop`, `cli`, `android`, `ios`), told to Core when registering so
+    /// operators can tell installs apart. Cores older than this feature ignore it.
+    pub fn with_client(mut self, client: Option<&'static str>) -> Self {
+        self.client = client;
+        self
     }
 
     fn api_base(&self) -> Result<String, ClientError> {
@@ -123,13 +135,20 @@ impl<'a> CoreClient<'a> {
         if let Some(c) = get_as::<Credentials>(self.store, &cred_key(&base)) {
             return Ok(c);
         }
+        let (headers, body) = match self.client {
+            Some(c) => (
+                vec![("content-type".to_owned(), "application/json".to_owned())],
+                Some(serde_json::to_vec(&serde_json::json!({ "client": c })).expect("JSON")),
+            ),
+            None => (vec![], None),
+        };
         let r = self
             .transport
             .send(HttpRequest {
                 method: "POST",
                 url: format!("{base}/v1/installs"),
-                headers: vec![],
-                body: None,
+                headers,
+                body,
             })
             .map_err(ClientError::Unreachable)?;
         let creds = if r.status == 404 {

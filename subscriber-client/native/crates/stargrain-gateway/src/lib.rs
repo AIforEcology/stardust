@@ -6,14 +6,15 @@
 //!   (`/anthropic/v1/messages` → `https://api.anthropic.com/v1/messages`), and the response is
 //!   streamed back unchanged while the token usage in it is read. Apps opt in by setting their
 //!   API address, for example `ANTHROPIC_BASE_URL=http://127.0.0.1:4319/anthropic`.
-//! - **OTLP receiver.** `POST /v1/logs` (OTLP/HTTP JSON) turns AI coding tools' per-request log
-//!   events into measured usage.
+//! - **OTLP receiver.** `POST /v1/logs` (OTLP/HTTP, JSON or protobuf, optionally gzip) turns the
+//!   per-response log events of Claude Code, Codex CLI and Gemini CLI into measured usage.
 //!
 //! Rules: loopback only; never a man-in-the-middle (no certificates, only apps pointed here);
 //! API keys and bodies are passed through, never stored or logged; requests from web pages
 //! (an `Origin` header) and with a foreign `Host` are refused, so a website can't use it.
 
 pub mod otlp;
+pub mod protobuf;
 pub mod proxy;
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -163,4 +164,65 @@ pub fn run_recorder(rx: Receiver<Usage>, mut record: impl FnMut(Usage), mut idle
 /// A random token for the OTLP receiver.
 pub fn new_token() -> String {
     uuid::Uuid::new_v4().simple().to_string()
+}
+
+/// How to point one app or tool at the gateway: shown by the CLI and the desktop panel.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Setup {
+    pub name: &'static str,
+    /// Where the settings go.
+    pub place: &'static str,
+    pub settings: String,
+    pub note: Option<&'static str>,
+}
+
+/// Settings for each supported app and tool, for a gateway at `base` (`http://127.0.0.1:4319`).
+pub fn setup(base: &str, token: &str) -> Vec<Setup> {
+    let twice = Some(
+        "Use this or the API address above for this tool, not both, or its usage is counted twice.",
+    );
+    vec![
+        Setup { name: "Anthropic API", place: "the app's environment", settings: format!("ANTHROPIC_BASE_URL={base}/anthropic"), note: None },
+        Setup {
+            name: "OpenAI API",
+            place: "the app's environment",
+            settings: format!("OPENAI_BASE_URL={base}/openai/v1"),
+            note: Some("Streamed chat completions are measured only when the app sets stream_options.include_usage."),
+        },
+        Setup { name: "Gemini API", place: "the client's base URL", settings: format!("{base}/gemini"), note: None },
+        Setup { name: "Ollama", place: "the client's base URL", settings: format!("{base}/ollama"), note: None },
+        Setup {
+            name: "Claude Code",
+            place: "the environment, or \"env\" in ~/.claude/settings.json",
+            settings: [
+                "CLAUDE_CODE_ENABLE_TELEMETRY=1".to_owned(),
+                "OTEL_LOGS_EXPORTER=otlp".to_owned(),
+                format!("OTEL_EXPORTER_OTLP_LOGS_ENDPOINT={base}/v1/logs"),
+                format!("OTEL_EXPORTER_OTLP_LOGS_HEADERS=Authorization=Bearer {token}"),
+            ]
+            .join("\n"),
+            note: twice,
+        },
+        Setup {
+            name: "Codex CLI",
+            place: "~/.codex/config.toml",
+            settings: format!(
+                "[otel]\nexporter = {{ otlp-http = {{ endpoint = \"{base}/v1/logs\", protocol = \"binary\", headers = {{ \"Authorization\" = \"Bearer {token}\" }} }} }}"
+            ),
+            note: twice,
+        },
+        Setup {
+            name: "Gemini CLI",
+            place: "the environment",
+            settings: [
+                "GEMINI_TELEMETRY_ENABLED=true".to_owned(),
+                "GEMINI_TELEMETRY_TARGET=local".to_owned(),
+                "GEMINI_TELEMETRY_OTLP_PROTOCOL=http".to_owned(),
+                format!("GEMINI_TELEMETRY_OTLP_ENDPOINT={base}"),
+                format!("GEMINI_TELEMETRY_OTLP_HEADERS=Authorization=Bearer {token}"),
+            ]
+            .join("\n"),
+            note: twice,
+        },
+    ]
 }

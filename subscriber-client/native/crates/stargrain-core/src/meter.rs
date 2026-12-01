@@ -175,6 +175,7 @@ pub struct Meter<'a> {
     status: HashMap<(String, Surface), CaptureStatus>,
     allow_unverified: bool,
     badge: Option<Badge>,
+    client_kind: Option<&'static str>,
 }
 
 fn key(app_id: &str, surface: Surface) -> String {
@@ -197,6 +198,7 @@ impl<'a> Meter<'a> {
             status: HashMap::new(),
             allow_unverified: false,
             badge: None,
+            client_kind: None,
         }
     }
 
@@ -207,8 +209,14 @@ impl<'a> Meter<'a> {
         self
     }
 
+    /// Which client this is (`desktop`, `cli`, `android`, `ios`), sent to Core when registering.
+    pub fn client_kind(mut self, kind: &'static str) -> Self {
+        self.client_kind = Some(kind);
+        self
+    }
+
     pub fn client(&self) -> CoreClient<'a> {
-        CoreClient::new(self.transport, self.store)
+        CoreClient::new(self.transport, self.store).with_client(self.client_kind)
     }
 
     pub fn status(&self, app_id: &str, surface: Surface) -> CaptureStatus {

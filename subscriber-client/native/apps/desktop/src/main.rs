@@ -103,23 +103,7 @@ async fn gateway_setup(app: AppHandle) -> Result<Value, String> {
     let (_, token) = ask(&app, Msg::GatewayConfig).await?;
     let info = gateway_info(&app);
     let base = format!("http://127.0.0.1:{}", info["port"]);
-    Ok(json!({
-        "gateway": info,
-        "apps": [
-            {"name": "Anthropic API", "setting": format!("ANTHROPIC_BASE_URL={base}/anthropic")},
-            {"name": "OpenAI API", "setting": format!("OPENAI_BASE_URL={base}/openai/v1"), "note": "Streams are measured only with stream_options.include_usage."},
-            {"name": "Gemini API", "setting": format!("{base}/gemini"), "note": "Set as the client's base URL."},
-            {"name": "Ollama", "setting": format!("{base}/ollama")},
-        ],
-        "claude_code": [
-            "CLAUDE_CODE_ENABLE_TELEMETRY=1",
-            "OTEL_LOGS_EXPORTER=otlp",
-            "OTEL_EXPORTER_OTLP_LOGS_PROTOCOL=http/json",
-            format!("OTEL_EXPORTER_OTLP_LOGS_ENDPOINT={base}/v1/logs"),
-            format!("OTEL_EXPORTER_OTLP_LOGS_HEADERS=Authorization=Bearer {token}"),
-        ],
-        "claude_code_note": "Use this or ANTHROPIC_BASE_URL for Claude Code, not both, or its usage is counted twice.",
-    }))
+    Ok(json!({"gateway": info, "setup": stargrain_gateway::setup(&base, &token)}))
 }
 
 async fn start_gateway(app: &AppHandle) -> Result<(), String> {

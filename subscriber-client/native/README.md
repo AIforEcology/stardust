@@ -11,14 +11,14 @@ Stargrain for the AI apps people use outside the browser: Windows, macOS, iPhone
 | Part | What it is |
 |---|---|
 | [`crates/stargrain-core`](crates/stargrain-core/) | The shared core that every platform shell will use: reply detection, context accounting, token estimates, event building, per-app consent, an offline outbox, the Core client (with the extension's key rules) and the popup's display rules. No platform code. It reaches the network, disk and clock only through ports (`HttpTransport`, `KeyValueStore`, `Clock`) |
-| [`crates/stargrain-gateway`](crates/stargrain-gateway/) | The local gateway on `127.0.0.1:4319`. An API proxy for Anthropic, OpenAI, Gemini and Ollama: requests and streamed responses pass through unchanged, and token usage is read from them (Measured). Plus an OTLP/JSON receiver for Claude Code's telemetry. Loopback only; web pages and foreign hosts are refused; keys and bodies are never stored |
+| [`crates/stargrain-gateway`](crates/stargrain-gateway/) | The local gateway on `127.0.0.1:4319`. An API proxy for Anthropic, OpenAI, Gemini and Ollama: requests and streamed responses pass through unchanged, and token usage is read from them (Measured). Plus an OTLP receiver (JSON or protobuf, optionally gzip) for the telemetry of Claude Code, Codex CLI and Gemini CLI. Loopback only; web pages and foreign hosts are refused; keys and bodies are never stored |
 | [`crates/stargrain-platform`](crates/stargrain-platform/) | The core's ports on desktop: HTTP transport, local clock, where state lives |
 | [`crates/stargrain-cli`](crates/stargrain-cli/) | `stargrain`, a diagnostic CLI on the core: register with a Core, send the Test sample, record measured usage from an API response, read your totals, run the gateway |
 | [`apps/desktop`](apps/desktop/) | The desktop app (Tauri 2): tray badge, the popup's panel, the gateway switch. [README](apps/desktop/README.md) |
 | [`../adapters/apps.json`](../adapters/apps.json) | One entry per AI product (Claude, ChatGPT, Gemini, then Copilot, Perplexity, Le Chat, Ollama): provider, where it appears on each platform, model-label parser, API format |
 | [`../conformance/`](../conformance/) | Test vectors that the extension, the JS SDK and this core all pass, so they can't drift apart |
 
-Still to do in Phase 1: Codex CLI and Gemini CLI telemetry (their event names aren't confirmed yet), OTLP protobuf (Claude Code's default; JSON works today), signed installers, and live checks on Windows and macOS. Then Phase 2: measuring the Claude and ChatGPT desktop apps.
+Still to do in Phase 1: signed installers, and live checks on Windows and macOS, including a real Claude Code, Codex and Gemini CLI session through the receiver. Then Phase 2: measuring the Claude and ChatGPT desktop apps.
 
 ## Build and test
 
@@ -59,15 +59,16 @@ ANTHROPIC_BASE_URL=http://127.0.0.1:4319/anthropic my-app      # measured from i
 | `/openai` | `api.openai.com` | `usage`; Responses API `response.completed`. Chat streams only with `stream_options.include_usage` |
 | `/gemini` | `generativelanguage.googleapis.com` | `usageMetadata` (last chunk when streaming) |
 | `/ollama` | `127.0.0.1:11434` | `prompt_eval_count`, `eval_count` |
-| `POST /v1/logs` | (receiver) | Claude Code's `claude_code.api_request` events, OTLP/HTTP JSON, with the gateway's bearer token |
+| `POST /v1/logs` | (receiver) | OTLP/HTTP logs in JSON or protobuf, with the gateway's bearer token: Claude Code's `api_request`, Codex CLI's completed `codex.sse_event` and Gemini CLI's `gemini_cli.api_response` ([spec §4.3](../../docs/architecture/native-clients.md#43-developer-tools)) |
 
-Streams are passed through as they arrive, flushed per chunk. Use the proxy or the telemetry for Claude Code, not both, or its usage is counted twice. The `claude_code.api_request` attribute names come from Claude Code's documentation and still need checking against a live export.
+Streams are passed through as they arrive, flushed per chunk. Use the proxy or the telemetry for a coding tool, not both, or its usage is counted twice. `stargrain gateway` prints the settings for each app and tool, including Codex's `config.toml` entry. The event and attribute names were read from each tool's source code; the receiver's tests use OTLP payloads made with the official OpenTelemetry protobuf bindings (`crates/stargrain-gateway/tests/data/`).
 
 State (Core address, key, opt-ins, running totals, outbox) is kept in one file, readable only by you: `$STARGRAIN_HOME/state.json`, or by default `%APPDATA%\Stargrain` on Windows, `~/Library/Application Support/Stargrain` on macOS and `~/.config/stargrain` on Linux.
 
 Checked against a local Core (2026-11-30), with self-registration off and with keys required:
 
 - Through the gateway: a streamed Anthropic reply from a stand-in API, and a Claude Code telemetry record, both reached Core as Measured events. A request with a web page's `Origin` was refused
+- An OTLP protobuf export holding Claude Code, Codex CLI and Gemini CLI events became four Measured events in Core (2026-12-01), and the CLI's key was labelled "cli install"
 
 - Test sample, measured records and the summary
 - An Anthropic response with cache reads counted as 6,200 tokens in, Measured

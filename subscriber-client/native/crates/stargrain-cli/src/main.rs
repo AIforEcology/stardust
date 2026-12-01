@@ -28,7 +28,7 @@ Commands:
                                  Record measured usage (provider: anthropic, openai, google, ollama)
   extract [file]                 Record usage from a provider API response (JSON file, or stdin)
   flush                          Send events waiting in the outbox
-  gateway [--port N]             Run the local gateway: measured API usage and Claude Code telemetry
+  gateway [--port N]             Run the local gateway: measured API usage, and Claude Code, Codex and Gemini CLI telemetry
   apps                           AI-company adapters and where each is verified
   enable <app> <surface>         Switch measuring on for an app surface (e.g. claude macos)
   disable <app> <surface>        Switch it off
@@ -89,7 +89,7 @@ fn run(args: &[String]) -> Result<(), String> {
     let store = FileStore::open(state_path()).map_err(|e| e.to_string())?;
     let transport = UreqTransport::new(concat!("stargrain-cli/", env!("CARGO_PKG_VERSION")));
     let clock = LocalClock;
-    let mut meter = Meter::new(&transport, &store, &clock);
+    let mut meter = Meter::new(&transport, &store, &clock).client_kind("cli");
     let surface = |s: &str| {
         Surface::parse(s).ok_or_else(|| {
             format!("unknown surface {s:?} (web, macos, windows, linux, android, ios, api)")
@@ -289,27 +289,29 @@ fn run_gateway(
     )
     .map_err(|e| format!("can't listen on 127.0.0.1:{port}: {e}"))?;
     let base = format!("http://127.0.0.1:{}", gw.port);
-    let setup = format!(
-        "Stargrain gateway on {base} (Ctrl-C to stop). Recording to {}\n\n\
-Point an app at it to measure its API usage (keys pass through, nothing is stored):\n\
-  ANTHROPIC_BASE_URL={base}/anthropic\n\
-  OPENAI_BASE_URL={base}/openai/v1        (streams need stream_options.include_usage)\n\
-  Gemini: base URL {base}/gemini          Ollama: {base}/ollama\n\n\
-Claude Code telemetry (use this or ANTHROPIC_BASE_URL for Claude Code, not both, or usage counts twice):\n\
-  CLAUDE_CODE_ENABLE_TELEMETRY=1\n\
-  OTEL_LOGS_EXPORTER=otlp\n\
-  OTEL_EXPORTER_OTLP_LOGS_PROTOCOL=http/json\n\
-  OTEL_EXPORTER_OTLP_LOGS_ENDPOINT={base}/v1/logs\n\
-  OTEL_EXPORTER_OTLP_LOGS_HEADERS=Authorization=Bearer {token}\n\n",
+    let guide = stargrain_gateway::setup(&base, &token);
+    let mut text = format!(
+        "Stargrain gateway on {base} (Ctrl-C to stop). Recording to {}\n",
         store.path().display()
     );
+    text.push_str("Point an app or tool at it to measure its usage. API keys pass through; nothing you write is stored.\n");
+    for s in &guide {
+        text.push_str(&format!("\n{} ({}):\n", s.name, s.place));
+        for line in s.settings.lines() {
+            text.push_str(&format!("  {line}\n"));
+        }
+        if let Some(n) = s.note {
+            text.push_str(&format!("  ({n})\n"));
+        }
+    }
+    text.push('\n');
     out.show(
-        serde_json::json!({"listening": base, "otlp_token": token}),
-        || setup,
+        serde_json::json!({"listening": base, "setup": guide}),
+        || text,
     );
     std::thread::spawn(serve);
 
-    let meter = std::cell::RefCell::new(Meter::new(transport, store, clock));
+    let meter = std::cell::RefCell::new(Meter::new(transport, store, clock).client_kind("cli"));
     run_recorder(
         rx,
         |usage| {

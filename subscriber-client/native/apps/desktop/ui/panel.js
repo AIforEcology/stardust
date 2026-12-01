@@ -64,7 +64,7 @@ function renderGateway(g) {
   $("gateway-toggle").checked = g.running;
   const h = g.health;
   $("gateway-status").textContent = g.running
-    ? `Running on 127.0.0.1:${g.port}: ${h.measured} API responses and ${h.otlp_records} Claude Code requests measured.`
+    ? `Running on 127.0.0.1:${g.port}: ${h.measured} API responses and ${h.otlp_records} coding-tool requests measured.`
     : "Off.";
   $("gateway-setup-box").hidden = !g.running;
 }
@@ -73,12 +73,10 @@ async function renderSetup() {
   const s = await invoke("gateway_setup");
   const box = $("gateway-setup");
   box.replaceChildren();
-  for (const a of s.apps) {
-    box.append(el("div", "setup-name", a.name), el("pre", "setup", a.setting));
-    if (a.note) box.append(el("p", "note", a.note));
+  for (const t of s.setup) {
+    box.append(el("div", "setup-name", `${t.name} (${t.place})`), el("pre", "setup", t.settings));
+    if (t.note) box.append(el("p", "note", t.note));
   }
-  box.append(el("div", "setup-name", "Claude Code (environment or settings.json \"env\")"), el("pre", "setup", s.claude_code.join("\n")));
-  box.append(el("p", "note", s.claude_code_note));
 }
 
 async function refreshSummary() {

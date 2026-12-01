@@ -2991,6 +2991,8 @@ dependencies = [
 name = "stargrain-gateway"
 version = "0.1.0"
 dependencies = [
+ "flate2",
+ "serde",
  "serde_json",
  "stargrain-core",
  "tiny_http",

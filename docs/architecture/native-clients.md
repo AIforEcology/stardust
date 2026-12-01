@@ -2,7 +2,7 @@
 
 How Stargrain brings what the browser extension shows (cost, electricity, CO₂e, water, heat and the indicator code for each AI reply) to the AI apps people use outside the browser: desktop apps, mobile apps, developer tools and their own API traffic. The design shares one core across every platform and puts each AI company and each operating system behind its own adapter. Spec references: §2 (product layers), §3.1 (chat apps), §8.3 (confidence tiers), §9.5 (APIs vs MCP), §12 (porting), §14.1 (privacy), RFC 0001 §3.1–§3.2 (edge and workstation profiles, buffered export).
 
-**Status:** Draft v0.1, 2026-11-30. Phase 0 is built: the shared Rust core and a diagnostic CLI (`subscriber-client/native/`), the shared AI-app adapter file (`subscriber-client/adapters/`), and test vectors that the extension, the JS SDK and the Rust core all pass (`subscriber-client/conformance/`). The CLI was checked against a local Core with self-registration off and with keys required: registration, the Test sample, measured events from an API response, the summary, a revoked key, and an event sent after Core came back. **Phase 1 is under way:** the local gateway (API proxy for Anthropic, OpenAI, Gemini and Ollama, with streaming, plus an OTLP/JSON receiver for Claude Code), and the Tauri desktop app (tray badge, the popup's panel, gateway switch). Both have been checked on Linux against a local Core; Windows and macOS are built in CI. Everything after Phase 1 is a plan. The diagrams are Mermaid.
+**Status:** Draft v0.1, 2026-11-30. Phase 0 is built: the shared Rust core and a diagnostic CLI (`subscriber-client/native/`), the shared AI-app adapter file (`subscriber-client/adapters/`), and test vectors that the extension, the JS SDK and the Rust core all pass (`subscriber-client/conformance/`). The CLI was checked against a local Core with self-registration off and with keys required: registration, the Test sample, measured events from an API response, the summary, a revoked key, and an event sent after Core came back. **Phase 1 is under way:** the local gateway (API proxy for Anthropic, OpenAI, Gemini and Ollama, with streaming, plus an OTLP receiver, JSON or protobuf, for Claude Code, Codex CLI and Gemini CLI), and the Tauri desktop app (tray badge, the popup's panel, gateway switch). Both have been checked on Linux against a local Core; Windows and macOS are built in CI. Everything after Phase 1 is a plan. The diagrams are Mermaid.
 
 **Contents**
 
@@ -179,7 +179,15 @@ Rules:
 
 ### 4.3 Developer tools
 
-Claude Code, OpenAI's Codex CLI and Gemini CLI can export OpenTelemetry, including token counts. The receiver handles Claude Code's per-request event (`claude_code.api_request`) over OTLP/HTTP JSON today; Codex and Gemini CLI follow once their event names are confirmed, and protobuf (Claude Code's default protocol) after that. The gateway's OTLP receiver (`/v1/metrics`, `/v1/logs` on loopback) turns those into Measured events. Setup is a one-click "Connect Claude Code" in the desktop app that writes the documented environment settings, with the user's confirmation. The spec's Gemini CLI extension (§12.4) is built on the same receiver.
+Claude Code, OpenAI's Codex CLI and Gemini CLI can export OpenTelemetry, including token counts. The gateway's OTLP receiver (`/v1/logs` on loopback, OTLP/HTTP in JSON or protobuf, optionally gzip) turns each tool's per-response event into a Measured event; `/v1/metrics` and `/v1/traces` are accepted and ignored. The event and attribute names were read from each tool's source code (2026-12-01):
+
+| Tool | Event | Tokens in | Tokens out | Provider |
+|---|---|---|---|---|
+| Claude Code 2.1.333 | `api_request` | `input_tokens` + `cache_read_tokens` + `cache_creation_tokens` | `output_tokens` | anthropic |
+| Codex CLI | `codex.sse_event` with `event.kind` = `response.completed` | `input_token_count` (includes cached) | `output_token_count` (includes reasoning) | openai |
+| Gemini CLI | `gemini_cli.api_response` | `input_token_count` + `tool_token_count` | `output_token_count` + `thoughts_token_count` | google |
+
+These match the counting rules for the APIs themselves (§4.2). Only the model and the counts are read; other attributes, such as user IDs and emails that some tools log, are ignored and never stored. A tool sent through both the API proxy and its telemetry would be counted twice, so the setup guide tells users to pick one. Setup is a one-click "Connect Claude Code" in the desktop app that writes the documented environment settings, with the user's confirmation. The spec's Gemini CLI extension (§12.4) is built on the same receiver.
 
 ## 5. AI-company adapters
 
@@ -280,7 +288,7 @@ Events go to the outbox first and are removed only after Core accepts them. When
 
 ## 8. Data model and Core API
 
-Native clients use the same three endpoints as the extension, with no Core changes needed for Phase 1: `POST /v1/installs`, `POST /v1/events`, `GET /v1/summary` (plus `GET /v1/summary/daily` for history). Each native install registers on its own and gets its own key and user ID, exactly like an extension install.
+Native clients use the same three endpoints as the extension: `POST /v1/installs`, `POST /v1/events`, `GET /v1/summary` (plus `GET /v1/summary/daily` for history). Each native install registers on its own and gets its own key and user ID, exactly like an extension install, and names its client in the registration (`{"client": "desktop"}`), so its key is labelled "desktop install". The only Core change Phase 1 needed was accepting that optional body; older Cores ignore it.
 
 Event fields are unchanged (`schema/usage-event.schema.json`). How each path fills `source_layer` and `tokens_estimated`:
 
@@ -307,7 +315,7 @@ Local storage, per install (the `KeyValueStore` port):
 | Link installs: a pairing code that joins several installs (extension, desktop, phone) under one user ID for combined totals, plus a recovery code | People use several devices | 3 |
 | A `native_app` source layer (spec v1.8) | Tell desktop and mobile captures apart from chat plugins in reports | Before 2 |
 | Batch ingestion (`POST /v1/events` with an array) | Outbox flushes after long offline periods | 2 |
-| Say which client registered (`POST /v1/installs` with a client type) | Core labels every self-registered key "browser-extension install" today, so operators can't tell native installs apart | 1 |
+| Say which client registered (`POST /v1/installs` with `{"client": "desktop"}`) | Operators can tell installs apart in the key list. **Done** in Phase 1: the key's label is "desktop install", "cli install" and so on; no body still means a browser extension | 1 |
 
 ## 9. Privacy, permissions and store policy
 
