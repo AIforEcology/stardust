@@ -2,8 +2,10 @@
 //! Design: docs/architecture/native-clients.md §6.
 //!
 //! Phase 1 shows the extension popup's panel (last result, your total, More detail, Test button,
-//! Core address) and runs the local gateway when the user switches it on. Native-app capture
-//! (accessibility adapters) arrives in Phase 2.
+//! Core address) and runs the local gateway. It works out of the box: the gateway is on unless the
+//! user switches it off, the app starts at login, and installed coding tools (Claude Code, Codex
+//! CLI, Gemini CLI) are connected to it automatically, each with its own off switch in the panel.
+//! Native-app capture (accessibility adapters) arrives in Phase 2.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -15,6 +17,7 @@ use std::sync::Mutex;
 
 use serde_json::{json, Value};
 use stargrain_core::store::FileStore;
+use stargrain_gateway::connect::{self, State, Tool, ToolStatus};
 use stargrain_gateway::{default_routes, Config, Gateway, DEFAULT_PORT};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -96,7 +99,73 @@ async fn set_gateway(app: AppHandle, on: bool) -> Result<Value, String> {
     } else if let Some(g) = state.gateway.lock().map_err(|e| e.to_string())?.take() {
         g.shutdown();
     }
+    sync_tools(&app).await?;
     gateway_setup(app).await
+}
+
+fn gateway_base() -> String {
+    format!("http://127.0.0.1:{DEFAULT_PORT}")
+}
+
+/// Connect every installed coding tool the user hasn't switched off, and disconnect the rest (all
+/// of them while the gateway is off). Runs at every launch, so a new token or a newly installed
+/// tool is picked up.
+async fn sync_tools(app: &AppHandle) -> Result<Vec<ToolStatus>, String> {
+    let (enabled, token) = ask(app, Msg::GatewayConfig).await?;
+    let off = ask(app, Msg::ToolsOff).await?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let home = connect::home_dir().ok_or("Can't find your home folder.")?;
+        let base = gateway_base();
+        Ok(Tool::ALL
+            .into_iter()
+            .map(|t| {
+                let result = if enabled && !off.iter().any(|o| o == t.id()) {
+                    connect::connect(t, &home, &base, &token)
+                } else {
+                    connect::disconnect(t, &home, &base)
+                };
+                result.unwrap_or_else(|e| ToolStatus {
+                    state: State::Unreadable(e.to_string()),
+                    ..connect::status(t, &home, &base)
+                })
+            })
+            .collect())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Where each coding tool stands, plus whether the user switched it off.
+#[tauri::command]
+async fn tools(app: AppHandle) -> Result<Value, String> {
+    let off = ask(&app, Msg::ToolsOff).await?;
+    let home = connect::home_dir().ok_or("Can't find your home folder.")?;
+    let base = gateway_base();
+    let list: Vec<Value> = Tool::ALL
+        .into_iter()
+        .map(|t| {
+            let mut v = json!(connect::status(t, &home, &base));
+            v["off"] = json!(off.iter().any(|o| o == t.id()));
+            v
+        })
+        .collect();
+    Ok(json!(list))
+}
+
+/// The panel's per-tool switch.
+#[tauri::command]
+async fn set_tool(app: AppHandle, id: String, on: bool) -> Result<Value, String> {
+    Tool::from_id(&id).ok_or_else(|| format!("unknown tool {id:?}"))?;
+    let core = app
+        .state::<AppState>()
+        .core
+        .lock()
+        .map_err(|e| e.to_string())?
+        .clone();
+    core.send(Msg::SetToolOff(id, !on))
+        .map_err(|e| e.to_string())?;
+    sync_tools(&app).await?;
+    tools(app).await
 }
 
 /// The settings to copy into an app or a tool to use the gateway.
@@ -159,8 +228,14 @@ fn main() {
             send_test,
             set_core,
             set_gateway,
-            gateway_setup
+            gateway_setup,
+            tools,
+            set_tool
         ])
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
         .setup(move |app| {
             // A normal app on macOS (Dock icon, Cmd-Tab), not menu-bar only: people switch to
             // another app and need a way back. Clicking the Dock icon reopens the panel (below).
@@ -223,12 +298,27 @@ fn main() {
                 show_panel(app.handle());
             }
 
-            // Restart the gateway if the user left it on.
+            // Start the gateway (on unless the user switched it off) and connect the coding tools.
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 if let Ok((true, _)) = ask(&handle, Msg::GatewayConfig).await {
                     if let Err(e) = start_gateway(&handle).await {
                         eprintln!("{e}");
+                    }
+                }
+                if let Err(e) = sync_tools(&handle).await {
+                    eprintln!("{e}");
+                }
+                let _ = handle.emit("stargrain://updated", ());
+                // Start at login, set once on first run so a user who turns it off in System
+                // Settings (or Windows' Startup apps) stays off. Release builds only, so
+                // development builds don't register themselves.
+                if !cfg!(debug_assertions)
+                    && ask(&handle, |tx| Msg::FirstRun("autostart", tx)).await == Ok(true)
+                {
+                    use tauri_plugin_autostart::ManagerExt;
+                    if let Err(e) = handle.autolaunch().enable() {
+                        eprintln!("Can't set Stargrain to start at login: {e}");
                     }
                 }
             });

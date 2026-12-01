@@ -187,7 +187,26 @@ Claude Code, OpenAI's Codex CLI and Gemini CLI can export OpenTelemetry, includi
 | Codex CLI | `codex.sse_event` with `event.kind` = `response.completed` | `input_token_count` (includes cached) | `output_token_count` (includes reasoning) | openai |
 | Gemini CLI | `gemini_cli.api_response` | `input_token_count` + `tool_token_count` | `output_token_count` + `thoughts_token_count` | google |
 
-These match the counting rules for the APIs themselves (§4.2). Only the model and the counts are read; other attributes, such as user IDs and emails that some tools log, are ignored and never stored. A tool sent through both the API proxy and its telemetry would be counted twice, so the setup guide tells users to pick one. Setup is a one-click "Connect Claude Code" in the desktop app that writes the documented environment settings, with the user's confirmation. The spec's Gemini CLI extension (§12.4) is built on the same receiver.
+These match the counting rules for the APIs themselves (§4.2). Only the model and the counts are read; other attributes, such as user IDs and emails that some tools log, are ignored and never stored. A tool sent through both the API proxy and its telemetry would be counted twice, so the setup guide tells users to pick one. The desktop app connects these tools itself (§4.4). The spec's Gemini CLI extension (§12.4) is built on the same receiver.
+
+### 4.4 Works out of the box
+
+Someone who installs the desktop app shouldn't have to edit config files or environment variables. So:
+
+- **The gateway is on** unless the user switches it off, and a release build sets itself to start at login on first run (once, so a user who turns that off in the system settings stays off).
+- **Installed coding tools are connected automatically** at every launch. `stargrain_gateway::connect` writes the gateway's OTLP address and per-install token into each tool's own settings file, read from each tool's source (2026-12-01):
+
+  | Tool | File | What Stargrain writes |
+  |---|---|---|
+  | Claude Code | `~/.claude/settings.json` | `env`: `CLAUDE_CODE_ENABLE_TELEMETRY`, `OTEL_LOGS_EXPORTER`, `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT`, `OTEL_EXPORTER_OTLP_LOGS_HEADERS`, plus `STARGRAIN_ADDED` listing the keys it added |
+  | Codex CLI | `~/.codex/config.toml` | An `[otel]` table between `# >>> Stargrain` and `# <<< Stargrain` marker comments, appended at the end |
+  | Gemini CLI | `~/.gemini/settings.json` | `telemetry`: local target, endpoint, protocol, `otlpHeaders`, and `logPrompts: false` |
+
+- **Each tool has its own switch in the panel.** Switching one off (or the whole gateway) removes exactly what Stargrain wrote and is remembered, so the next launch doesn't add it back. `stargrain connect` and `stargrain disconnect` do the same from the CLI.
+- **Leave the user's own setup alone.** A tool that already sends telemetry somewhere else is shown as such and not touched; a settings file that can't be parsed (for example JSON with comments) is never rewritten. Writes go through a temporary file and a rename.
+- **Only telemetry is automatic.** When Stargrain isn't running, a tool's telemetry export just fails quietly. API addresses (`ANTHROPIC_BASE_URL` and the like) are never set automatically, because an app pointed at a gateway that isn't running stops working; they stay as copyable settings for developers.
+
+Consent: installing a usage meter is the user's choice to measure, and only token counts and model names are read (§4.3, §9.1). The panel says which tools are being measured, with an off switch next to each. This differs from screen capture of native AI apps (§4.1), which stays off until switched on per app and surface. Sessions already open when a tool is connected start counting after a restart.
 
 ## 5. AI-company adapters
 

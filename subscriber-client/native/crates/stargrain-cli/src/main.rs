@@ -29,6 +29,8 @@ Commands:
   extract [file]                 Record usage from a provider API response (JSON file, or stdin)
   flush                          Send events waiting in the outbox
   gateway [--port N]             Run the local gateway: measured API usage, and Claude Code, Codex and Gemini CLI telemetry
+  connect [--port N]             Point installed coding tools' telemetry at the gateway (the desktop app does this itself)
+  disconnect [--port N]          Remove what connect wrote
   apps                           AI-company adapters and where each is verified
   enable <app> <surface>         Switch measuring on for an app surface (e.g. claude macos)
   disable <app> <surface>        Switch it off
@@ -180,6 +182,9 @@ fn run(args: &[String]) -> Result<(), String> {
             delivery(&out, meter.record_measured(&usage))?;
         }
         ("gateway", rest) => run_gateway(&out, &store, &transport, &clock, rest)?,
+        (cmd @ ("connect" | "disconnect"), rest) => {
+            connect_tools(&out, &store, cmd == "connect", rest)?
+        }
         ("flush", []) => {
             let r = meter.flush();
             out.show(json!({"sent": r.sent.len(), "rejected": r.rejected, "remaining": r.remaining, "error": r.error}), || {
@@ -248,6 +253,48 @@ fn run(args: &[String]) -> Result<(), String> {
             ))
         }
     }
+    Ok(())
+}
+
+/// Connect or disconnect the coding tools found in the home folder (native-clients.md §4.4).
+fn connect_tools(out: &Out, store: &FileStore, on: bool, rest: &[&str]) -> Result<(), String> {
+    use stargrain_core::store::{get_as, set_as};
+    use stargrain_gateway::connect::{self, Tool};
+    use stargrain_gateway::{new_token, DEFAULT_PORT};
+
+    let port: u16 = match rest {
+        [] => DEFAULT_PORT,
+        ["--port", p] => p.parse().map_err(|_| format!("{p:?} isn't a port"))?,
+        _ => return Err("usage: stargrain connect|disconnect [--port N]".into()),
+    };
+    let home = connect::home_dir().ok_or("can't find the home folder")?;
+    let base = format!("http://127.0.0.1:{port}");
+    let token = match get_as::<String>(store, "gateway_token") {
+        Some(t) => t,
+        None => {
+            let t = new_token();
+            set_as(store, "gateway_token", &t).map_err(|e| e.to_string())?;
+            t
+        }
+    };
+    let mut list = Vec::new();
+    for t in Tool::ALL {
+        let s = if on {
+            connect::connect(t, &home, &base, &token)
+        } else {
+            connect::disconnect(t, &home, &base)
+        }
+        .map_err(|e| format!("{}: {e}", t.name()))?;
+        list.push(s);
+    }
+    out.show(json!(list), || {
+        list.iter()
+            .map(|s| {
+                let v = serde_json::to_value(&s.state).unwrap_or_default();
+                format!("{:<12} {}\n", s.name, v["state"].as_str().unwrap_or("?"))
+            })
+            .collect()
+    });
     Ok(())
 }
 

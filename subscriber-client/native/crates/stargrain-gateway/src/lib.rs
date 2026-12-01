@@ -13,6 +13,7 @@
 //! API keys and bodies are passed through, never stored or logged; requests from web pages
 //! (an `Origin` header) and with a foreign `Host` are refused, so a website can't use it.
 
+pub mod connect;
 pub mod otlp;
 pub mod protobuf;
 pub mod proxy;

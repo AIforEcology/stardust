@@ -13,7 +13,7 @@
     <h2>Last result</h2>
     <div id="code">–</div>
     <div id="sji"></div>
-    <div id="breakdown" class="note">Nothing measured yet. Press Test, or switch on the gateway below.</div>
+    <div id="breakdown" class="note">Nothing measured yet. Use a connected coding tool, or press Test.</div>
   </section>
 
   <section>
@@ -23,11 +23,16 @@
   </section>
 
   <section>
-    <label class="switch"><span>Measure API usage <strong>(gateway)</strong></span><input type="checkbox" id="gateway-toggle" /></label>
-    <p class="note">Apps you point at the gateway are measured exactly from their API responses. Your API keys pass through; nothing you write is stored or sent.</p>
+    <label class="switch"><span>Measure AI coding tools and APIs <strong>(gateway)</strong></span><input type="checkbox" id="gateway-toggle" /></label>
     <p class="note" id="gateway-status"></p>
+    <div id="tools-box" hidden>
+      <div class="sublabel">Coding tools</div>
+      <div id="tools"></div>
+      <p class="note">Connected automatically: each tool sends only token counts and model names here. Nothing you write is stored or sent. Already-open sessions start counting when restarted.</p>
+    </div>
     <details class="more" id="gateway-setup-box" hidden>
-      <summary>How to connect apps</summary>
+      <summary>Connect your own apps (developers)</summary>
+      <p class="note">Apps you point at the gateway are measured exactly from their API responses. Your API keys pass through; nothing you write is stored or sent.</p>
       <div id="gateway-setup"></div>
     </details>
   </section>
