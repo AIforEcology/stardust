@@ -1,0 +1,47 @@
+/* From the browser extension popup (static/popup.html), so the desktop panel looks the same. */
+:root { --bg: #0d1411; --panel: #16201b; --text: #e8f1ec; --muted: #8aa397; --accent: #4AE87A; --line: #23312a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.4 system-ui, sans-serif; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+header h1 { margin: 0; font-size: 14px; color: var(--accent); letter-spacing: .02em; }
+#version { font-weight: 400; font-size: 11px; color: var(--muted); }
+section { padding: 10px 14px; border-bottom: 1px solid var(--line); }
+h2 { margin: 0 0 6px; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+#code { font: 700 26px/1 ui-monospace, monospace; color: var(--accent); }
+#code[data-grade="C"] { color: #e6cf2e; } #code[data-grade="D"] { color: #f0a030; }
+#code[data-grade="E"] { color: #f07a3a; } #code[data-grade="F"] { color: #f0564a; }
+#sji { font: 10px ui-monospace, monospace; color: var(--muted); word-break: break-all; margin-top: 4px; }
+.row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.row span:first-child { color: var(--muted); }
+.row span:last-child { text-align: right; }
+label.switch { display: flex; justify-content: space-between; align-items: center; }
+input[type=url] { width: 100%; padding: 5px 6px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 4px; }
+button { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+.note { color: var(--muted); font-size: 11px; margin: 6px 0 0; }
+details.more { margin-top: 6px; }
+details.more summary { cursor: pointer; color: var(--accent); font-size: 12px; padding: 2px 0; }
+.sublabel { color: var(--muted); font-size: 11px; margin: 8px 0 2px; }
+.row.sub span:first-child { padding-left: 10px; }
+.row.forest { align-items: center; }
+.trees { display: flex; gap: 1px; color: var(--accent); }
+/* Take action: grayed out and collapsed until the first partners are approved. */
+details.take-action > summary { list-style: none; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+details.take-action > summary::-webkit-details-marker { display: none; }
+details.take-action > summary h2 { margin: 0; color: #5f7268; }
+details.take-action > summary::after { content: "+"; margin-left: auto; color: var(--muted); font-size: 16px; line-height: 1; }
+details.take-action[open] > summary::after { content: "\2212"; }
+.pill { font-size: 10px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; }
+.ta-body { margin-top: 8px; }
+.ta-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; color: #5f7268; }
+.ta-item svg { width: 14px; height: 14px; flex: none; }
+.ta-item span:nth-child(2) { flex: 1; }
+.ta-item span:last-child { font-size: 11px; }
+footer { padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; }
+a { color: var(--accent); }
+
+/* Desktop additions. */
+html, body { min-height: 100%; }
+.err { color: #f0a030; }
+pre.setup { margin: 4px 0 0; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; font: 11px/1.5 ui-monospace, monospace; white-space: pre-wrap; word-break: break-all; user-select: all; }
+.setup-name { font-size: 11px; color: var(--muted); margin-top: 8px; }

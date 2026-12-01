@@ -15,6 +15,6 @@ path = "src/main.rs"
 
 [dependencies]
 stargrain-core = { path = "../stargrain-core" }
+stargrain-gateway = { path = "../stargrain-gateway" }
+stargrain-platform = { path = "../stargrain-platform" }
 serde_json.workspace = true
-ureq.workspace = true
-chrono.workspace = true

@@ -1,0 +1,15 @@
+[package]
+name = "stargrain-platform"
+description = "Standard-library implementations of stargrain-core's ports for desktop and the CLI: HTTP transport, local clock, state location."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+stargrain-core = { path = "../stargrain-core" }
+ureq.workspace = true
+chrono.workspace = true

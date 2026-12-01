@@ -103,3 +103,20 @@ def test_traces_need_a_key_when_required(pricing_file):
     with client(pricing_file) as c:
         r = c.post("/v1/traces", content=b"{}", headers={"content-type": "application/json"})
         assert r.status_code == 401
+
+
+def test_installs_record_which_client_registered(pricing_file):
+    with client(pricing_file) as c:
+        ids = {
+            "none": c.post("/v1/installs").json()["key_id"],  # today's extension sends no body
+            "desktop": c.post("/v1/installs", json={"client": "desktop"}).json()["key_id"],
+            "cli": c.post("/v1/installs", json={"client": "cli"}).json()["key_id"],
+            "future": c.post("/v1/installs", json={"client": "smart-fridge"}).json()["key_id"],
+        }
+        assert c.post("/v1/installs", json={"client": 5}).status_code == 422
+        keys = c.get("/v1/admin/keys", headers=ADMIN).json()
+        labels = {k["key_id"]: k["label"] for k in (keys["keys"] if isinstance(keys, dict) else keys)}
+        assert labels[ids["none"]] == "browser-extension install"
+        assert labels[ids["desktop"]] == "desktop install"
+        assert labels[ids["cli"]] == "cli install"
+        assert labels[ids["future"]] == "other client install"  # an unknown client still registers

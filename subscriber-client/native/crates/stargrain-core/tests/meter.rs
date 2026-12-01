@@ -21,6 +21,8 @@ struct FakeCore {
     keys: RefCell<HashMap<String, (String, bool)>>, // key -> (user_id, revoked)
     events: RefCell<Vec<Value>>,
     registrations: RefCell<u32>,
+    /// The `client` each registration named, if any.
+    clients: RefCell<Vec<Option<String>>>,
     log: RefCell<Vec<String>>,
 }
 
@@ -64,6 +66,12 @@ impl HttpTransport for FakeCore {
         let path = req.url.trim_start_matches("http://localhost:8080");
         match (req.method, path.split('?').next().unwrap()) {
             ("POST", "/v1/installs") => {
+                let named = req
+                    .body
+                    .as_deref()
+                    .and_then(|b| serde_json::from_slice::<Value>(b).ok())
+                    .and_then(|v| v["client"].as_str().map(str::to_owned));
+                self.clients.borrow_mut().push(named);
                 let n = {
                     let mut r = self.registrations.borrow_mut();
                     *r += 1;
@@ -201,6 +209,10 @@ fn test_sample_registers_once_and_reads_back_the_summary() {
         1,
         "registers once, then reuses the key"
     );
+    // After a restart (a new Meter), the badge comes back from the stored latest result.
+    let m2 = Meter::new(&core, &store, &CLOCK);
+    assert_eq!(m2.badge().unwrap().text, "B2");
+    assert_eq!(m2.latest().last.unwrap().indicator_code, "B2-M");
     let s = m.client().summary().unwrap();
     assert_eq!(s.events, 2);
     assert_eq!(s.indicator_code.as_deref(), Some("B2-M"));
@@ -434,4 +446,22 @@ fn a_core_without_self_registration_uses_the_local_id() {
     let e = sent(&m.send_test()).clone();
     let local = settings::load(&store).unwrap().user_id;
     assert_eq!(e.user_id.as_deref(), Some(local.as_str()));
+}
+
+#[test]
+fn registration_says_which_client_it_is() {
+    let (core, store) = (FakeCore::new(), MemoryStore::default());
+    sent(
+        &Meter::new(&core, &store, &CLOCK)
+            .client_kind("desktop")
+            .send_test(),
+    );
+    let (core2, store2) = (FakeCore::new(), MemoryStore::default());
+    sent(&Meter::new(&core2, &store2, &CLOCK).send_test());
+    assert_eq!(*core.clients.borrow(), vec![Some("desktop".to_owned())]);
+    assert_eq!(
+        *core2.clients.borrow(),
+        vec![None],
+        "no client named: no body, as the extension does"
+    );
 }

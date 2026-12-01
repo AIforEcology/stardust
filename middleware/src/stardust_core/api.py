@@ -59,6 +59,23 @@ if not log.handlers:
 MAINTENANCE_INTERVAL_S = 6 * 3600
 
 
+# Stargrain clients that register installs (docs/architecture/native-clients.md §8.1). The client
+# is recorded in the key's label so operators can tell installs apart; it grants nothing.
+INSTALL_CLIENTS = ("browser-extension", "desktop", "cli", "android", "ios")
+
+
+class InstallRequest(BaseModel):
+    """Optional body of POST /v1/installs. Without it, the install is a browser extension (the
+    extension sends no body)."""
+    client: Optional[str] = Field(default=None, max_length=40)
+
+
+def install_label(client: Optional[str]) -> str:
+    if client is None:
+        return "browser-extension install"
+    return f"{client} install" if client in INSTALL_CLIENTS else "other client install"
+
+
 class QuoteRequest(BaseModel):
     co2e_g: float = Field(gt=0)
     tier_preference: Optional[List[str]] = None
@@ -354,8 +371,11 @@ def create_app(
         return enriched
 
     @app.post("/v1/installs")
-    def register_install(request: Request) -> dict:
-        """Give a new browser extension install its own key (hosted Core, STARDUST_SELF_REGISTRATION).
+    def register_install(request: Request, body: Optional[InstallRequest] = None) -> dict:
+        """Give a new Stargrain client install its own key (hosted Core, STARDUST_SELF_REGISTRATION).
+
+        The optional body names the client ({"client": "desktop"}), recorded in the key's label;
+        without one it is a browser extension.
 
         The server picks the user id, so an install can never claim someone else's. The key is
         user-level in the public organization, with reporting.read and ingest.write: it can send its
@@ -374,9 +394,10 @@ def create_app(
         user_id = uuid4()
         key_id, key, key_hash = auth.new_key()
         scopes = sorted({auth.REPORTING_READ, auth.INGEST_WRITE})
-        store.save_api_key(key_id, key_hash, settings.public_org_id, user_id, scopes, "browser-extension install",
+        label = install_label(body.client if body else None)
+        store.save_api_key(key_id, key_hash, settings.public_org_id, user_id, scopes, label,
                            datetime.now(timezone.utc))
-        log.info("Registered install %s (key %s)", user_id, key_id)
+        log.info("Registered %s %s (key %s)", label, user_id, key_id)
         return {"key": key, "key_id": key_id, "user_id": str(user_id), "org_id": str(settings.public_org_id),
                 "scopes": scopes}
 

@@ -2,7 +2,9 @@
 # Design: docs/architecture/native-clients.md
 [workspace]
 resolver = "2"
-members = ["crates/stargrain-core", "crates/stargrain-cli"]
+members = ["crates/stargrain-core", "crates/stargrain-platform", "crates/stargrain-gateway", "crates/stargrain-cli"]
+# The desktop app is its own workspace: it needs the system webview libraries to build.
+exclude = ["apps"]
 
 [workspace.package]
 version = "0.1.0"
@@ -17,5 +19,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 regex-lite = "0.1"
 uuid = { version = "1", features = ["v4"] }
-ureq = "3"
+# No gzip: the gateway passes response bodies through byte for byte, so ureq must never decompress them.
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+tiny_http = "0.12"
+flate2 = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }

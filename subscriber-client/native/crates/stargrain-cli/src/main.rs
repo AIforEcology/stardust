@@ -2,19 +2,17 @@
 //! code paths the desktop and mobile shells will use, against any Stargrain Core.
 
 use std::io::Read;
-use std::path::PathBuf;
 use std::process::ExitCode;
-use std::time::Duration;
 
 use serde_json::{json, Value};
 use stargrain_core::adapters::{apps, Surface};
-use stargrain_core::client::{HttpRequest, HttpResponse, HttpTransport};
 use stargrain_core::extract::{extract, Provider, Usage};
-use stargrain_core::format::{event_rows, rows_to_text, summary_rows};
-use stargrain_core::meter::{Clock, Delivery, Meter};
+use stargrain_core::format::{event_more, event_rows, rows_to_text, summary_more, summary_rows};
+use stargrain_core::meter::{Delivery, Meter};
 use stargrain_core::outbox::Outbox;
 use stargrain_core::settings;
 use stargrain_core::store::FileStore;
+use stargrain_platform::{state_path, LocalClock, UreqTransport};
 
 const USAGE: &str = "\
 stargrain: Stargrain native client tools (diagnostics)
@@ -30,85 +28,12 @@ Commands:
                                  Record measured usage (provider: anthropic, openai, google, ollama)
   extract [file]                 Record usage from a provider API response (JSON file, or stdin)
   flush                          Send events waiting in the outbox
+  gateway [--port N]             Run the local gateway: measured API usage, and Claude Code, Codex and Gemini CLI telemetry
   apps                           AI-company adapters and where each is verified
   enable <app> <surface>         Switch measuring on for an app surface (e.g. claude macos)
   disable <app> <surface>        Switch it off
 
 State is kept in $STARGRAIN_HOME/state.json (default: the platform's app-data folder).";
-
-/// HTTP through ureq. Non-2xx statuses come back as responses, as the port requires.
-struct UreqTransport(ureq::Agent);
-
-impl UreqTransport {
-    fn new() -> Self {
-        let config = ureq::Agent::config_builder()
-            .http_status_as_error(false)
-            .timeout_global(Some(Duration::from_secs(20)))
-            .user_agent(concat!("stargrain-cli/", env!("CARGO_PKG_VERSION")))
-            .build();
-        Self(config.into())
-    }
-}
-
-impl HttpTransport for UreqTransport {
-    fn send(&self, req: HttpRequest) -> Result<HttpResponse, String> {
-        let result = match req.method {
-            "GET" => {
-                let mut r = self.0.get(&req.url);
-                for (k, v) in &req.headers {
-                    r = r.header(k, v);
-                }
-                r.call()
-            }
-            _ => {
-                let mut r = self.0.post(&req.url);
-                for (k, v) in &req.headers {
-                    r = r.header(k, v);
-                }
-                match &req.body {
-                    Some(b) => r.send(&b[..]),
-                    None => r.send_empty(),
-                }
-            }
-        };
-        let mut resp = result.map_err(|e| e.to_string())?;
-        let status = resp.status().as_u16();
-        let body = resp.body_mut().read_to_vec().map_err(|e| e.to_string())?;
-        Ok(HttpResponse { status, body })
-    }
-}
-
-struct LocalClock;
-
-impl Clock for LocalClock {
-    fn now_ms(&self) -> i64 {
-        chrono::Utc::now().timestamp_millis()
-    }
-    fn offset_minutes(&self) -> i32 {
-        chrono::Local::now().offset().local_minus_utc() / 60
-    }
-}
-
-fn state_path() -> PathBuf {
-    if let Some(home) = std::env::var_os("STARGRAIN_HOME") {
-        return PathBuf::from(home).join("state.json");
-    }
-    let base = if cfg!(windows) {
-        std::env::var_os("APPDATA")
-            .map(PathBuf::from)
-            .map(|p| p.join("Stargrain"))
-    } else if cfg!(target_os = "macos") {
-        std::env::var_os("HOME")
-            .map(|h| PathBuf::from(h).join("Library/Application Support/Stargrain"))
-    } else {
-        std::env::var_os("XDG_CONFIG_HOME")
-            .map(PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
-            .map(|p| p.join("stargrain"))
-    };
-    base.unwrap_or_else(|| PathBuf::from(".stargrain"))
-        .join("state.json")
-}
 
 struct Out {
     json: bool,
@@ -133,7 +58,7 @@ fn delivery(out: &Out, d: Delivery) -> Result<(), String> {
                     "{}  (event {})\n{}",
                     e.indicator_code,
                     e.event_id,
-                    rows_to_text(&event_rows(&e))
+                    rows_to_text(&[event_rows(&e), event_more(&e)].concat())
                 )
             });
             Ok(())
@@ -162,9 +87,9 @@ fn run(args: &[String]) -> Result<(), String> {
     };
 
     let store = FileStore::open(state_path()).map_err(|e| e.to_string())?;
-    let transport = UreqTransport::new();
+    let transport = UreqTransport::new(concat!("stargrain-cli/", env!("CARGO_PKG_VERSION")));
     let clock = LocalClock;
-    let mut meter = Meter::new(&transport, &store, &clock);
+    let mut meter = Meter::new(&transport, &store, &clock).client_kind("cli");
     let surface = |s: &str| {
         Surface::parse(s).ok_or_else(|| {
             format!("unknown surface {s:?} (web, macos, windows, linux, android, ios, api)")
@@ -214,7 +139,10 @@ fn run(args: &[String]) -> Result<(), String> {
         ("summary", []) => {
             let s = meter.client().summary().map_err(|e| e.to_string())?;
             out.show(serde_json::to_value(&s).expect("summary"), || {
-                format!("Your total\n{}", rows_to_text(&summary_rows(&s)))
+                format!(
+                    "Your total\n{}",
+                    rows_to_text(&[summary_rows(&s), summary_more(&s)].concat())
+                )
             });
         }
         ("record", [provider, model, tin, tout]) => {
@@ -251,6 +179,7 @@ fn run(args: &[String]) -> Result<(), String> {
                 extract(&response, None, None).ok_or("no token usage found in that response")?;
             delivery(&out, meter.record_measured(&usage))?;
         }
+        ("gateway", rest) => run_gateway(&out, &store, &transport, &clock, rest)?,
         ("flush", []) => {
             let r = meter.flush();
             out.show(json!({"sent": r.sent.len(), "rejected": r.rejected, "remaining": r.remaining, "error": r.error}), || {
@@ -319,6 +248,100 @@ fn run(args: &[String]) -> Result<(), String> {
             ))
         }
     }
+    Ok(())
+}
+
+/// Run the gateway in the foreground until interrupted, recording measured usage through the core.
+fn run_gateway(
+    out: &Out,
+    store: &FileStore,
+    transport: &UreqTransport,
+    clock: &LocalClock,
+    rest: &[&str],
+) -> Result<(), String> {
+    use stargrain_core::store::{get_as, set_as};
+    use stargrain_gateway::{
+        default_routes, new_token, run_recorder, Config, Gateway, DEFAULT_PORT,
+    };
+
+    let port = match rest {
+        [] => DEFAULT_PORT,
+        ["--port", p] => p.parse().map_err(|_| format!("{p:?} isn't a port"))?,
+        _ => return Err("usage: stargrain gateway [--port N]".into()),
+    };
+    // The OTLP receiver's token is made once and kept, so tools stay configured across restarts.
+    let token = match get_as::<String>(store, "gateway_token") {
+        Some(t) => t,
+        None => {
+            let t = new_token();
+            set_as(store, "gateway_token", &t).map_err(|e| e.to_string())?;
+            t
+        }
+    };
+    let (tx, rx) = std::sync::mpsc::channel();
+    let (gw, serve) = Gateway::bind(
+        Config {
+            port,
+            routes: default_routes(),
+            otlp_token: Some(token.clone()),
+        },
+        tx,
+    )
+    .map_err(|e| format!("can't listen on 127.0.0.1:{port}: {e}"))?;
+    let base = format!("http://127.0.0.1:{}", gw.port);
+    let guide = stargrain_gateway::setup(&base, &token);
+    let mut text = format!(
+        "Stargrain gateway on {base} (Ctrl-C to stop). Recording to {}\n",
+        store.path().display()
+    );
+    text.push_str("Point an app or tool at it to measure its usage. API keys pass through; nothing you write is stored.\n");
+    for s in &guide {
+        text.push_str(&format!("\n{} ({}):\n", s.name, s.place));
+        for line in s.settings.lines() {
+            text.push_str(&format!("  {line}\n"));
+        }
+        if let Some(n) = s.note {
+            text.push_str(&format!("  ({n})\n"));
+        }
+    }
+    text.push('\n');
+    out.show(
+        serde_json::json!({"listening": base, "setup": guide}),
+        || text,
+    );
+    std::thread::spawn(serve);
+
+    let meter = std::cell::RefCell::new(Meter::new(transport, store, clock).client_kind("cli"));
+    run_recorder(
+        rx,
+        |usage| {
+            let line = match meter.borrow_mut().record_measured(&usage) {
+                Delivery::Sent(e) => format!(
+                    "{} {} {}/{} → {}",
+                    usage.provider.slug(),
+                    usage.model,
+                    usage.tokens_in,
+                    usage.tokens_out,
+                    e.indicator_code
+                ),
+                Delivery::Queued { reason, .. } => {
+                    format!("{} {} queued: {reason}", usage.provider.slug(), usage.model)
+                }
+                Delivery::Skipped(reason) => format!(
+                    "{} {} not recorded: {reason}",
+                    usage.provider.slug(),
+                    usage.model
+                ),
+            };
+            eprintln!("{line}");
+        },
+        || {
+            let r = meter.borrow_mut().flush();
+            if !r.sent.is_empty() {
+                eprintln!("sent {} queued events", r.sent.len());
+            }
+        },
+    );
     Ok(())
 }
 

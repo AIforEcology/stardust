@@ -24,6 +24,8 @@ pub const STABLE_POLLS: u32 = 2;
 const MAX_REPORTED_PRINTS: usize = 5000;
 const CONTEXT_KEY: &str = "context";
 const LAST_KEY: &str = "last";
+/// The most recent result from any source: what the badge shows, kept across restarts.
+const LATEST_KEY: &str = "latest";
 
 /// What the Test button sends: a realistic reply on a real, priced model (same as the extension's
 /// `TEST_SAMPLE`). Change the model here and there when it's retired.
@@ -173,6 +175,7 @@ pub struct Meter<'a> {
     status: HashMap<(String, Surface), CaptureStatus>,
     allow_unverified: bool,
     badge: Option<Badge>,
+    client_kind: Option<&'static str>,
 }
 
 fn key(app_id: &str, surface: Surface) -> String {
@@ -195,6 +198,7 @@ impl<'a> Meter<'a> {
             status: HashMap::new(),
             allow_unverified: false,
             badge: None,
+            client_kind: None,
         }
     }
 
@@ -205,8 +209,14 @@ impl<'a> Meter<'a> {
         self
     }
 
+    /// Which client this is (`desktop`, `cli`, `android`, `ios`), sent to Core when registering.
+    pub fn client_kind(mut self, kind: &'static str) -> Self {
+        self.client_kind = Some(kind);
+        self
+    }
+
     pub fn client(&self) -> CoreClient<'a> {
-        CoreClient::new(self.transport, self.store)
+        CoreClient::new(self.transport, self.store).with_client(self.client_kind)
     }
 
     pub fn status(&self, app_id: &str, surface: Surface) -> CaptureStatus {
@@ -216,8 +226,29 @@ impl<'a> Meter<'a> {
             .unwrap_or_default()
     }
 
-    pub fn badge(&self) -> Option<&Badge> {
-        self.badge.as_ref()
+    /// The badge for the most recent result, including one from before a restart.
+    pub fn badge(&self) -> Option<Badge> {
+        if let Some(b) = &self.badge {
+            return Some(b.clone());
+        }
+        let latest = self.latest();
+        if latest.error.is_some() {
+            return Some(Badge {
+                text: "!".into(),
+                color: "#777".into(),
+            });
+        }
+        let code = latest.last?.indicator_code;
+        let grade = code.chars().next().unwrap_or('?');
+        Some(Badge {
+            text: badge_text(&code),
+            color: grade_color(grade).unwrap_or("#555").to_owned(),
+        })
+    }
+
+    /// The most recent result from any source (app, gateway, Test button).
+    pub fn latest(&self) -> LastResult {
+        get_as(self.store, LATEST_KEY).unwrap_or_default()
     }
 
     pub fn last(&self, app_id: &str, surface: Surface) -> LastResult {
@@ -524,6 +555,7 @@ impl<'a> Meter<'a> {
             text: badge_text(&enriched.indicator_code),
             color: grade_color(grade).unwrap_or("#555").to_owned(),
         });
+        let _ = set_as(self.store, LATEST_KEY, &value);
         if let Some(k) = result_key {
             let mut all: HashMap<String, LastResult> =
                 get_as(self.store, LAST_KEY).unwrap_or_default();
@@ -537,6 +569,11 @@ impl<'a> Meter<'a> {
             text: "!".into(),
             color: "#777".into(),
         });
+        let latest = LastResult {
+            last: None,
+            error: Some(error.clone()),
+        };
+        let _ = set_as(self.store, LATEST_KEY, &latest);
         if let Some(k) = result_key {
             let mut all: HashMap<String, LastResult> =
                 get_as(self.store, LAST_KEY).unwrap_or_default();

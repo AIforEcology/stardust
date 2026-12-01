@@ -111,9 +111,10 @@ jobs:
       - run: npm run build
 
   native:
-    # Shared Rust core of the native clients and the diagnostic CLI (subscriber-client/native/,
-    # docs/architecture/native-clients.md). Its tests include the conformance vectors in
-    # subscriber-client/conformance/, which the browser-extension and sdk-js jobs also run.
+    # Shared Rust core of the native clients, the local gateway and the diagnostic CLI
+    # (subscriber-client/native/, docs/architecture/native-clients.md). Its tests include the
+    # conformance vectors in subscriber-client/conformance/, which the browser-extension and sdk-js
+    # jobs also run. The desktop app builds in desktop.yml, on Windows, macOS and Linux.
     runs-on: ubuntu-latest
     defaults:
       run:

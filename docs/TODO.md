@@ -104,12 +104,22 @@ Spec:
 ### Native clients ([native-clients.md](architecture/native-clients.md))
 
 - [x] Phase 0: spec, shared Rust core (`subscriber-client/native/`), diagnostic CLI, shared adapter file, conformance vectors in the extension, SDK and core
-- [ ] Phase 1: local gateway (Anthropic, OpenAI, Gemini, Ollama; streaming) and OTLP receiver; Tauri desktop app for Windows and macOS; Linux builds produced
+- [ ] Phase 1: measured usage on desktop
+  - [x] Local gateway: Anthropic, OpenAI, Gemini, Ollama, with streaming (`stargrain-gateway`, `stargrain gateway`)
+  - [x] OTLP receiver for Claude Code, Codex CLI and Gemini CLI, in JSON or protobuf (event names read from each tool's source, 2026-12-01)
+  - [x] Desktop app (Tauri): tray badge, panel, gateway switch; CI builds on Windows, macOS and Linux
+  - [ ] Run a real Claude Code, Codex CLI and Gemini CLI session through the receiver
+  - [ ] Run the desktop app on real Windows and macOS machines; check the tray and menu-bar badge
+  - [ ] Signed installers in a release workflow (needs the signing accounts)
+  - [x] Core: let `POST /v1/installs` say which client registered
 - [ ] Phase 2: accessibility capture for Claude and ChatGPT desktop apps (macOS, Windows); Claude Desktop MCP bundle
 - [ ] Phase 3: Android app (store and full builds), share target, widget; install linking in Core
 - [ ] Phase 4: iPhone and iPad: Safari Web Extension, share extension, widgets
 - [ ] Phase 5 (provisional): Linux AT-SPI capture; `.deb` for Ubuntu and Debian, AppImage, Flatpak
-- [ ] Decide the open questions in native-clients.md §12 (source layer, Android distribution, adapter updates, install linking, signing accounts, crash reporting)
+- [x] Decide the open questions in native-clients.md §12 (decided 2026-11-30; recorded in §12)
+- [ ] Spec v1.8: add the `native_app` source layer (spec, schema export, Core), before Phase 2
+- [ ] Core: install pairing and recovery codes (Phase 3)
+- [ ] Signing accounts: Apple Developer Program (with the nonprofit fee waiver), Google Play organization account, Windows code signing; check Edge Add-ons. Done: D-U-N-S, Microsoft Store. Submitted: Chrome Web Store
 - [ ] Browser extension: send no `user_id` with a key (Core sets it from the key). Today, after a Core reset, the retried event still names the old user and Core refuses it (403), so one event is lost. The native core already does this
 
 ### Testing and fixes

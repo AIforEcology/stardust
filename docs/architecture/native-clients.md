@@ -2,7 +2,7 @@
 
 How Stargrain brings what the browser extension shows (cost, electricity, CO₂e, water, heat and the indicator code for each AI reply) to the AI apps people use outside the browser: desktop apps, mobile apps, developer tools and their own API traffic. The design shares one core across every platform and puts each AI company and each operating system behind its own adapter. Spec references: §2 (product layers), §3.1 (chat apps), §8.3 (confidence tiers), §9.5 (APIs vs MCP), §12 (porting), §14.1 (privacy), RFC 0001 §3.1–§3.2 (edge and workstation profiles, buffered export).
 
-**Status:** Draft v0.1, 2026-11-30. Phase 0 is built: the shared Rust core and a diagnostic CLI (`subscriber-client/native/`), the shared AI-app adapter file (`subscriber-client/adapters/`), and test vectors that the extension, the JS SDK and the Rust core all pass (`subscriber-client/conformance/`). The CLI was checked against a local Core with self-registration off and with keys required: registration, the Test sample, measured events from an API response, the summary, a revoked key, and an event sent after Core came back. Everything after Phase 0 is a plan. The diagrams are Mermaid.
+**Status:** Draft v0.1, 2026-11-30. Phase 0 is built: the shared Rust core and a diagnostic CLI (`subscriber-client/native/`), the shared AI-app adapter file (`subscriber-client/adapters/`), and test vectors that the extension, the JS SDK and the Rust core all pass (`subscriber-client/conformance/`). The CLI was checked against a local Core with self-registration off and with keys required: registration, the Test sample, measured events from an API response, the summary, a revoked key, and an event sent after Core came back. **Phase 1 is under way:** the local gateway (API proxy for Anthropic, OpenAI, Gemini and Ollama, with streaming, plus an OTLP receiver, JSON or protobuf, for Claude Code, Codex CLI and Gemini CLI), and the Tauri desktop app (tray badge, the popup's panel, gateway switch). Both have been checked on Linux against a local Core; Windows and macOS are built in CI. Everything after Phase 1 is a plan. The diagrams are Mermaid.
 
 **Contents**
 
@@ -17,7 +17,7 @@ How Stargrain brings what the browser extension shows (cost, electricity, CO₂e
 9. [Privacy, permissions and store policy](#9-privacy-permissions-and-store-policy)
 10. [Repository layout, build and release](#10-repository-layout-build-and-release)
 11. [Phased plan](#11-phased-plan)
-12. [Open decisions](#12-open-decisions)
+12. [Decisions](#12-decisions)
 13. [Risks and known limits](#13-risks-and-known-limits)
 
 ## 1. Goals and constraints
@@ -179,7 +179,15 @@ Rules:
 
 ### 4.3 Developer tools
 
-Claude Code, OpenAI's Codex CLI and Gemini CLI can export OpenTelemetry, including token counts. The gateway's OTLP receiver (`/v1/metrics`, `/v1/logs` on loopback) turns those into Measured events. Setup is a one-click "Connect Claude Code" in the desktop app that writes the documented environment settings, with the user's confirmation. The spec's Gemini CLI extension (§12.4) is built on the same receiver.
+Claude Code, OpenAI's Codex CLI and Gemini CLI can export OpenTelemetry, including token counts. The gateway's OTLP receiver (`/v1/logs` on loopback, OTLP/HTTP in JSON or protobuf, optionally gzip) turns each tool's per-response event into a Measured event; `/v1/metrics` and `/v1/traces` are accepted and ignored. The event and attribute names were read from each tool's source code (2026-12-01):
+
+| Tool | Event | Tokens in | Tokens out | Provider |
+|---|---|---|---|---|
+| Claude Code 2.1.333 | `api_request` | `input_tokens` + `cache_read_tokens` + `cache_creation_tokens` | `output_tokens` | anthropic |
+| Codex CLI | `codex.sse_event` with `event.kind` = `response.completed` | `input_token_count` (includes cached) | `output_token_count` (includes reasoning) | openai |
+| Gemini CLI | `gemini_cli.api_response` | `input_token_count` + `tool_token_count` | `output_token_count` + `thoughts_token_count` | google |
+
+These match the counting rules for the APIs themselves (§4.2). Only the model and the counts are read; other attributes, such as user IDs and emails that some tools log, are ignored and never stored. A tool sent through both the API proxy and its telemetry would be counted twice, so the setup guide tells users to pick one. Setup is a one-click "Connect Claude Code" in the desktop app that writes the documented environment settings, with the user's confirmation. The spec's Gemini CLI extension (§12.4) is built on the same receiver.
 
 ## 5. AI-company adapters
 
@@ -204,7 +212,7 @@ One AI product = one entry in `subscriber-client/adapters/apps.json`. The file h
 
 - **Parsers** are named functions in the core (`claude_label`, `chatgpt_slug`, `gemini_mode`), so the data picks one and the code stays reviewed and tested. A new AI company with an unusual label needs one new parser and its test vectors.
 - **Signatures** for accessibility capture are added per surface in Phase 2 (role, identifier and attribute patterns), with a `verified` date like the extension's selectors. `verified: null` means not yet checked on a live app; the core refuses to capture on a surface until it is verified.
-- **Bundled, not downloaded.** Adapters ship inside each release, as the extension's do, so there is no remote code or remote configuration to review. Signed adapter updates between releases are an open decision ([§12](#12-open-decisions)).
+- **Bundled, not downloaded.** Adapters ship inside each release, as the extension's do, so there is no remote code or remote configuration to review. Signed adapter updates between releases were considered and deferred ([§12](#12-decisions), decision 3).
 - Launch set: Claude, ChatGPT, Gemini (the extension's three). Next, from spec §3.1: Microsoft Copilot, Perplexity, Mistral Le Chat. API-only entries: Ollama and LM Studio (local), plus the three API formats.
 
 ## 6. Platform shells
@@ -280,13 +288,13 @@ Events go to the outbox first and are removed only after Core accepts them. When
 
 ## 8. Data model and Core API
 
-Native clients use the same three endpoints as the extension, with no Core changes needed for Phase 1: `POST /v1/installs`, `POST /v1/events`, `GET /v1/summary` (plus `GET /v1/summary/daily` for history). Each native install registers on its own and gets its own key and user ID, exactly like an extension install.
+Native clients use the same three endpoints as the extension: `POST /v1/installs`, `POST /v1/events`, `GET /v1/summary` (plus `GET /v1/summary/daily` for history). Each native install registers on its own and gets its own key and user ID, exactly like an extension install, and names its client in the registration (`{"client": "desktop"}`), so its key is labelled "desktop install". The only Core change Phase 1 needed was accepting that optional body; older Cores ignore it.
 
 Event fields are unchanged (`schema/usage-event.schema.json`). How each path fills `source_layer` and `tokens_estimated`:
 
 | Path | `source_layer` | `tokens_estimated` | Confidence |
 |---|---|---|---|
-| Accessibility capture, share sheet | `chat_plugin` (see open decision 1) | `true` | Estimated |
+| Accessibility capture, share sheet | `chat_plugin` until spec v1.8 adds `native_app` ([§12](#12-decisions), decision 1) | `true` | Estimated |
 | Gateway, OTLP receiver, local models | `infra_agent` | `false` | Measured tokens |
 | Safari Web Extension on iOS | `browser_ext` | `true` | Estimated |
 
@@ -304,10 +312,10 @@ Local storage, per install (the `KeyValueStore` port):
 
 | Change | Why | Phase |
 |---|---|---|
-| Link installs: a pairing code that joins several installs (extension, desktop, phone) under one user ID for combined totals | People use several devices | 3 |
-| A `native_app` source layer, or a `client.surface` attribute | Tell desktop and mobile captures apart from chat plugins in reports | Open decision 1 |
+| Link installs: a pairing code that joins several installs (extension, desktop, phone) under one user ID for combined totals, plus a recovery code | People use several devices | 3 |
+| A `native_app` source layer (spec v1.8) | Tell desktop and mobile captures apart from chat plugins in reports | Before 2 |
 | Batch ingestion (`POST /v1/events` with an array) | Outbox flushes after long offline periods | 2 |
-| Say which client registered (`POST /v1/installs` with a client type) | Core labels every self-registered key "browser-extension install" today, so operators can't tell native installs apart | 1 |
+| Say which client registered (`POST /v1/installs` with `{"client": "desktop"}`) | Operators can tell installs apart in the key list. **Done** in Phase 1: the key's label is "desktop install", "cli install" and so on; no body still means a browser extension | 1 |
 
 ## 9. Privacy, permissions and store policy
 
@@ -329,7 +337,7 @@ The same as the extension (extension design §7): estimated or measured tokens i
 
 | Store | Concern | Plan |
 |---|---|---|
-| Google Play | Accessibility services used for something other than helping users with disabilities need a prominent disclosure, consent and a Play review declaration, and may still be refused | Two Android builds: **store** (share target, browser extensions, widgets, reporting) and **full** (adds accessibility capture; GitHub Releases and F-Droid). Apply for Play approval of the full build with the disclosure; ship whichever is approved |
+| Google Play | Accessibility services used for something other than helping users with disabilities need a prominent disclosure, consent and a Play review declaration, and may still be refused | Two Android builds: **store** (share target, browser extensions, widgets, reporting) on Play, and **full** (adds accessibility capture) on GitHub Releases and F-Droid. Apply for Play approval of the full build later, once it has real users and a clean privacy record ([§12](#12-decisions), decision 2) |
 | Apple App Store (iOS) | No way to read other apps | iOS measures Safari usage and shared conversations only; the app says so plainly |
 | Mac App Store | The sandbox blocks the Accessibility API for other apps | Notarized direct download is the primary macOS channel; a Mac App Store build without AX capture later |
 | Microsoft Store | MSIX packaging; UIA is allowed | Store and direct MSI |
@@ -353,7 +361,7 @@ subscriber-client/
 
 ### 10.1 CI
 
-A `native` job runs `cargo fmt --check`, `cargo clippy -D warnings` and `cargo test` on Ubuntu. Phase 1 adds a build matrix: `windows-latest`, `macos-latest` and `ubuntu-24.04`, producing unsigned desktop artifacts on every pull request. Releases are tagged `native-vX.Y.Z` and signed in the release workflow (Authenticode, Apple notarization, Android signing), with the keys held as repository secrets.
+A `native` job runs `cargo fmt --check`, `cargo clippy -D warnings` and `cargo test` on Ubuntu. The desktop app is built, linted and tested on `windows-latest`, `macos-latest` and `ubuntu-24.04` by a separate workflow, `desktop.yml`, which runs only when native code changes. It is kept out of `ci.yml` because Core's auto-deploy waits on that workflow's checks. It doesn't upload builds yet. Releases are tagged `native-vX.Y.Z` and signed in the release workflow (Authenticode, Apple notarization, Android signing), with the keys held as repository secrets.
 
 ### 10.2 Keeping the extension and the core in step
 
@@ -372,14 +380,18 @@ The extension's logic is TypeScript and the core's is Rust. `subscriber-client/c
 
 Phases 1 and 3 can run in parallel once Phase 0 is merged: they share only the core.
 
-## 12. Open decisions
+## 12. Decisions
 
-1. **Source layer for native captures.** Use `chat_plugin` for now (closest in the spec's §2 table), or add `native_app` in spec v1.8 and Core. A new value needs a spec change, a schema export and a Core release.
-2. **Android distribution.** Whether to apply for Play approval of the accessibility build, or ship it outside Play only.
-3. **Adapter updates between releases.** Bundled only (simplest for store review) or signed adapter packs fetched from GitHub Releases (faster fixes when an app is redesigned).
-4. **Install linking.** Pairing code vs signing in with an account. Affects privacy: today installs are anonymous.
-5. **Signing accounts.** Apple Developer Program, Windows code-signing certificate, Google Play Console, under AIforE.
-6. **Crash reporting.** None by default (current position), or opt-in.
+Decided 2026-11-30. The reasoning, with pros and cons, is in AIforE's decisions memo; the outcome is recorded here.
+
+| # | Question | Decision | What follows |
+|---|---|---|---|
+| 1 | Source layer for native captures | Use `chat_plugin` for now; add `native_app` in spec v1.8 | A spec change, a schema export and a Core release, before Phase 2 starts capturing desktop apps |
+| 2 | Google Play and the Android accessibility build | Don't apply at launch. The **store** build goes on Play; the **full** build on GitHub Releases and F-Droid. Apply later, with evidence from real users | Two Android build flavors in Phase 3 ([§9.3](#93-store-policy)). On Android 13 and later, the full build's users must allow "restricted settings" before enabling accessibility; the setup screens explain it |
+| 3 | Adapter updates between releases | Bundled inside releases only. Signed adapter packs are deferred | A fast patch-release pipeline and a weekly live check of each adapter. Revisit once accessibility capture has shipped. `adapters/apps.json` keeps its `version` field so packs can be added later |
+| 4 | Linking installs across devices | A pairing code, plus a downloadable recovery code. Accounts later, optional, mainly for organizations, built with the MCP server's OAuth sign-in. Measuring never requires an account | Core: pairing and recovery endpoints (Phase 3, [§8.1](#81-core-changes-wanted-later)). Installs stay anonymous |
+| 5 | Signing accounts | AIforE as an organization on every platform, with at least two admins and two-factor sign-in on each. Keys stay off personal machines: Play App Signing on Android, a cloud signing service on Windows, and CI signing only in a protected release environment | Done: D-U-N-S number, Microsoft Store. Submitted: Chrome Web Store. To do: Apple Developer Program (with the nonprofit fee waiver), Google Play organization account, Windows code signing; check whether Edge Add-ons is covered by the Microsoft account |
+| 6 | Crash reporting | None by default. Opt-in reporting may be added later | Nothing to build now |
 
 ## 13. Risks and known limits
 

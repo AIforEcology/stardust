@@ -1,0 +1,25 @@
+# The Stargrain desktop app (Windows, macOS; Linux provisional). Its own workspace, because it
+# needs the system webview libraries to build (docs/architecture/native-clients.md §6).
+[workspace]
+
+[package]
+name = "stargrain-desktop"
+description = "Stargrain for Windows, macOS and Linux: a tray app showing the cost and environmental footprint of your AI use."
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+license = "Apache-2.0"
+repository = "https://github.com/AIforEcology/stardust"
+authors = ["AI for Ecology (AIforE)"]
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+stargrain-core = { path = "../../crates/stargrain-core" }
+stargrain-gateway = { path = "../../crates/stargrain-gateway" }
+stargrain-platform = { path = "../../crates/stargrain-platform" }
