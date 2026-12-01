@@ -10,6 +10,9 @@ Versions follow [Semantic Versioning](https://semver.org/). The format follows [
 
 ## Unreleased
 
+### Changed
+- **Stargrain desktop: works out of the box.** The gateway is on from the first launch, release builds start at login, and installed coding tools (Claude Code, Codex CLI, Gemini CLI) are connected automatically by writing their telemetry settings, token included, into each tool's own settings file. The panel lists the tools with an off switch each, which removes exactly what was written; tools that already send telemetry elsewhere, and settings files that can't be parsed, are left alone. API addresses are never set automatically. New `stargrain connect` / `stargrain disconnect` CLI commands do the same. Checked on macOS with Claude Code 2.1.334: its telemetry reached the gateway and Core as a Measured event. Design: `docs/architecture/native-clients.md` §4.4.
+
 ### Fixed
 - **Browser extension 0.1.6:** after a Core reset, the first event was lost. The extension re-registered and retried, but the retry still named the old user, so Core refused it (403). Events sent with a key now name no user (Core takes it from the key); a Core without keys still gets the local ID. Also, the popup and the service worker could register at the same moment, leaving two installs in Core and an event under a user the popup's total doesn't show; registration now runs under a Web Lock shared by both, and a retry forgets the stored key only if it's still the one that failed. Checked in Chromium against a local Core reset between two events. Store screenshots regenerated for 0.1.6.
 

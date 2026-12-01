@@ -6,11 +6,12 @@ A tray app for Windows and macOS, with Linux provisional, built on the shared co
 
 - **Tray icon** in the grade's color, like the extension's toolbar badge. The code shows in the tooltip, and next to the icon on macOS and Linux. Click it, or choose **Open Stargrain**, for the panel.
 - **The panel**, in the extension popup's style and wording: last result, your total (each with **More detail**), the Test button, the Core address, and anything waiting to be sent.
-- **The local gateway**, switched on from the panel (off by default). Apps you point at it are measured exactly from their API responses. Claude Code, Codex CLI and Gemini CLI can send their telemetry instead. The panel shows the settings to copy for each.
+- **Works out of the box.** The local gateway is on from the first launch, and release builds start at login. Claude Code, Codex CLI and Gemini CLI are found and connected automatically: the app writes their telemetry settings (address and token) into each tool's own settings file, and the panel lists them with an off switch each, which removes exactly what was written. Tools that already send telemetry elsewhere are left alone. Design: [`native-clients.md` §4.4](../../../../docs/architecture/native-clients.md#44-works-out-of-the-box).
+- **Your own apps** can be pointed at the gateway too (the API addresses under "Connect your own apps"); those are measured exactly from their API responses.
 
 Measuring native AI apps such as Claude's and ChatGPT's desktop apps comes in Phase 2.
 
-Closing the panel hides it, and the app keeps running in the tray. Quit from the tray menu. State is shared with the `stargrain` CLI: `%APPDATA%\Stargrain`, `~/Library/Application Support/Stargrain` or `~/.config/stargrain`, or `$STARGRAIN_HOME`. Don't run `stargrain gateway` while the app's gateway is on, since both use port 4319.
+Closing the panel hides it, and the app keeps running in the tray. Quit from the tray menu. State is shared with the `stargrain` CLI: `%APPDATA%\Stargrain`, `~/Library/Application Support/Stargrain` or `~/.config/stargrain`, or `$STARGRAIN_HOME`. Don't run `stargrain gateway` while the app's gateway is on, since both use port 4319. `stargrain connect` / `stargrain disconnect` connect the coding tools from the CLI, with the same token as the app.
 
 ## Build
 

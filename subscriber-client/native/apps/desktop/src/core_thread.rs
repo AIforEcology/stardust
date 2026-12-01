@@ -25,6 +25,11 @@ pub enum Msg {
     /// (enabled, OTLP token): read, creating the token on first use.
     GatewayConfig(Reply<(bool, String)>),
     SetGatewayEnabled(bool),
+    /// Coding tools the user switched off in the panel (ids from `connect::Tool::id`).
+    ToolsOff(Reply<Vec<String>>),
+    SetToolOff(String, bool),
+    /// True the first time it's asked on this install (for one-time setup such as launch at login).
+    FirstRun(&'static str, Reply<bool>),
 }
 
 /// What the core thread tells the app after something changed: the badge to show.
@@ -32,6 +37,7 @@ pub type OnChange = Box<dyn Fn(Option<(String, String)>) + Send>;
 
 const GATEWAY_ENABLED: &str = "gateway_enabled";
 const GATEWAY_TOKEN: &str = "gateway_token";
+const TOOLS_OFF: &str = "tools_off";
 
 pub fn run(store: FileStore, rx: Receiver<Msg>, on_change: OnChange) {
     let transport = UreqTransport::new(concat!("stargrain-desktop/", env!("CARGO_PKG_VERSION")));
@@ -89,10 +95,30 @@ pub fn run(store: FileStore, rx: Receiver<Msg>, on_change: OnChange) {
                     let _ = set_as(&store, GATEWAY_TOKEN, &t);
                     t
                 });
-                let _ = reply.send((get_as(&store, GATEWAY_ENABLED).unwrap_or(false), token));
+                // On unless the user switched it off: measuring works out of the box.
+                let _ = reply.send((get_as(&store, GATEWAY_ENABLED).unwrap_or(true), token));
             }
             Msg::SetGatewayEnabled(on) => {
                 let _ = store.set(GATEWAY_ENABLED, json!(on));
+            }
+            Msg::ToolsOff(reply) => {
+                let _ = reply.send(get_as(&store, TOOLS_OFF).unwrap_or_default());
+            }
+            Msg::SetToolOff(id, off) => {
+                let mut list: Vec<String> = get_as(&store, TOOLS_OFF).unwrap_or_default();
+                list.retain(|t| t != &id);
+                if off {
+                    list.push(id);
+                }
+                let _ = set_as(&store, TOOLS_OFF, &list);
+            }
+            Msg::FirstRun(what, reply) => {
+                let key = format!("done:{what}");
+                let first = get_as::<bool>(&store, &key).is_none();
+                if first {
+                    let _ = set_as(&store, &key, &true);
+                }
+                let _ = reply.send(first);
             }
         }
     }
