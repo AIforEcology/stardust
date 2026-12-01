@@ -18,7 +18,9 @@ use stargrain_core::store::FileStore;
 use stargrain_gateway::{default_routes, Config, Gateway, DEFAULT_PORT};
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
+#[cfg(target_os = "macos")]
+use tauri::RunEvent;
+use tauri::{AppHandle, Emitter, Manager, WindowEvent};
 
 use core_thread::Msg;
 
@@ -160,9 +162,8 @@ fn main() {
             gateway_setup
         ])
         .setup(move |app| {
-            #[cfg(target_os = "macos")]
-            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
-
+            // A normal app on macOS (Dock icon, Cmd-Tab), not menu-bar only: people switch to
+            // another app and need a way back. Clicking the Dock icon reopens the panel (below).
             let open = MenuItem::with_id(app, "open", "Open Stargrain", true, None::<&str>)?;
             let test = MenuItem::with_id(app, "test", "Send test", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit Stargrain", true, None::<&str>)?;
@@ -171,7 +172,7 @@ fn main() {
                 &[&open, &test, &PredefinedMenuItem::separator(app)?, &quit],
             )?;
             TrayIconBuilder::with_id("main")
-                .icon(tray::dot("#8aa397"))
+                .icon(tray::sparkle("#8aa397"))
                 .tooltip("Stargrain")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
@@ -203,7 +204,7 @@ fn main() {
             let on_change: core_thread::OnChange = Box::new(move |badge| {
                 if let Some(tray) = handle.tray_by_id("main") {
                     let (text, color) = badge.unwrap_or_else(|| (String::new(), "#8aa397".into()));
-                    let _ = tray.set_icon(Some(tray::dot(&color)));
+                    let _ = tray.set_icon(Some(tray::sparkle(&color)));
                     let _ = tray.set_tooltip(Some(if text.is_empty() {
                         "Stargrain".to_owned()
                     } else {
@@ -242,12 +243,13 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("Stargrain failed to start")
-        .run(|_app, event| {
-            if let RunEvent::ExitRequested {
-                api, code: None, ..
-            } = event
-            {
-                api.prevent_exit();
+        .run(|_app, _event| {
+            // Clicking the Dock icon (macOS) brings the panel back, even after it was closed.
+            #[cfg(target_os = "macos")]
+            if let RunEvent::Reopen { .. } = _event {
+                show_panel(_app);
             }
+            // Closing the panel only hides it (above), so the app keeps running in the tray; Cmd-Q,
+            // the Dock's Quit and "Quit Stargrain" in the tray menu end it.
         });
 }
