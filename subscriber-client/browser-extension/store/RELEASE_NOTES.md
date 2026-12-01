@@ -2,4 +2,6 @@ Stargrain is the AIforE Subscriber Plugin. Stargrain is a member of the Omnigaug
 
 **About the names:** Project Stardust is AIforE's internal code name for this work, which is why this repository is called `stardust`. Our open-source products are the Omnigauge Suite, which includes the Stargrain AI app extensions.
 
+**New in 0.1.6:** a fix for the first event after a Stargrain Core reset, which could be refused and lost. Events sent with a key now leave the user to Core, which takes it from the key. Registration also runs one at a time, so the popup and the background can no longer register twice and file usage under a user the popup doesn't show. Nothing else changes for users.
+
 **Install:** the zip below (`stargrain-extension-<version>.zip`; `stargrain-extension.zip` is the same file) is the store package for the Chrome Web Store and Microsoft Edge Add-ons. To try it now, unzip it and load the folder at `chrome://extensions` with Developer mode on. Default Core: https://core.aifore.org.

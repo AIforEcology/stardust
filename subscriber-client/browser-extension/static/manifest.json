@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Stargrain (AIforE Subscriber Plugin)",
   "short_name": "Stargrain",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "See the cost, energy, carbon and water behind your AI chats. Part of the Omnigauge Suite, an open-source AI for Ecology project.",
   "permissions": [
     "storage",
