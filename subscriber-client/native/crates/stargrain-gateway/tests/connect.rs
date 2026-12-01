@@ -194,3 +194,15 @@ fn gemini_cli_connects_without_logging_prompts_and_disconnects() {
     );
     assert_eq!(json_at(path), json!({}));
 }
+
+#[test]
+fn reconnecting_with_nothing_changed_leaves_the_file_untouched() {
+    let h = home("idempotent");
+    fs::create_dir_all(h.join(".claude")).unwrap();
+    let path = Tool::ClaudeCode.config_path(&h);
+    connect(Tool::ClaudeCode, &h, BASE, "tok").unwrap();
+    let before = fs::metadata(&path).unwrap().modified().unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    connect(Tool::ClaudeCode, &h, BASE, "tok").unwrap();
+    assert_eq!(fs::metadata(&path).unwrap().modified().unwrap(), before);
+}
