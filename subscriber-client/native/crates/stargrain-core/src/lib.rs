@@ -28,6 +28,7 @@ pub mod format;
 pub mod meter;
 pub mod outbox;
 pub mod settings;
+pub mod share;
 pub mod store;
 pub mod tracker;
 pub mod types;

@@ -1,0 +1,32 @@
+[package]
+name = "stargrain-ffi"
+description = "Stargrain core for Kotlin (Android) and Swift (iOS), through UniFFI."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "staticlib", "lib"]
+
+[[bin]]
+# Generates the Kotlin and Swift bindings: cargo run -p stargrain-ffi --features bindgen --bin uniffi-bindgen -- ...
+name = "uniffi-bindgen"
+path = "uniffi-bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+bindgen = ["uniffi/cli"]
+
+[dependencies]
+stargrain-core = { path = "../stargrain-core" }
+stargrain-platform = { path = "../stargrain-platform" }
+serde_json.workspace = true
+uniffi = "0.33"
+
+# The phone's time zone for event timestamps (chrono reads Android's tzdata only with this).
+[target.'cfg(target_os = "android")'.dependencies]
+chrono = { workspace = true, features = ["android-tzdata"] }
