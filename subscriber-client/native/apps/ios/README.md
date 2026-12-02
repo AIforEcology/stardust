@@ -20,3 +20,5 @@ xcodebuild -project Stargrain.xcodeproj -scheme Stargrain -sdk iphonesimulator b
 ```
 
 Builds talk to the hosted Core (`https://core.aifore.org`) unless `STARDUST_API_BASE` is set when running `build-rust.sh`. Running on a device needs a development team (Apple Developer Program, open decision 5 in the spec).
+
+Checked on the iOS 27.2 simulator (iPhone 18 Pro, 2026-12-01) against the hosted Core: Test gave `B2-S`; in Safari, selecting a copied ChatGPT conversation and sharing it to Stargrain counted 42 and 81 characters, detected ChatGPT and recorded `CX-XS`; the open app then showed that result and the total (with the `FileStore` fix for two processes on one state file).
