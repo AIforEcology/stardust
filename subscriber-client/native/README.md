@@ -4,7 +4,7 @@
 
 Stargrain for the AI apps people use outside the browser: Windows, macOS, iPhone and Android, with Ubuntu and Debian Linux provisional. They show what the [browser extension](../browser-extension/) shows (cost, electricity, CO₂e, water, heat and the indicator code per AI reply), and add measured API usage, developer-tool telemetry and local models.
 
-**Design:** [`docs/architecture/native-clients.md`](../../docs/architecture/native-clients.md), which covers the architecture, the capture path on each platform, the AI-company adapters, privacy and store policy, and the phased plan.
+**Design:** [`docs/architecture/native-clients.md`](../../docs/architecture/native-clients.md), which covers the architecture, the capture path on each platform, the AI-company adapters, privacy and store policy, and the phased plan. A diagram of each app is in [`docs/architecture/native-apps.md`](../../docs/architecture/native-apps.md).
 
 **Status: Phase 1 in progress.** Built so far:
 

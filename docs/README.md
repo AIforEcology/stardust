@@ -8,7 +8,7 @@
     - §7: `source_layer` adds `native_app`, for usage a native app measures from the screen
     - §12.1: rows for native desktop and mobile AI apps, any app's API traffic and AI coding tools
     - §12.10, native clients: capture paths per platform, the local gateway, AI coding-tool telemetry, source layers and install registration. The gateway accepts OTLP logs as JSON or protobuf; that is a transport detail and doesn't change what reaches Core
-    - Design: [`architecture/native-clients.md`](architecture/native-clients.md)
+    - Design: [`architecture/native-clients.md`](architecture/native-clients.md); a diagram of each app: [`architecture/native-apps.md`](architecture/native-apps.md)
 - [`stardust-spec-v1.7.docx`](stardust-spec-v1.7.docx): the previous version, kept for reference.
   - New in v1.7: §21.10, grid flexibility telemetry: how curtailment capacity, response speed and compliance are measured and audited. Fields `FEV`, `FMD`, `FDS`, `DET`, `FBL`, `BLV`, `FMT`, `LKG`, `FRB`, `FWI` and derived `D-FRL`, `D-FRT`, `D-FDR`, `D-FPR`, `D-FSD`, `D-FNR`, `D-FEC`, `D-FAV`, `D-FCR`, plus baseline rules (§21.10.3) and test events and verification (§21.10.4). Proposed for public comment in RFC 0001 §6.1.
 - [`stardust-spec-v1.6.docx`](stardust-spec-v1.6.docx): the previous version, kept for reference.
