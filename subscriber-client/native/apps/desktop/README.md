@@ -33,4 +33,10 @@ Checked on Linux (Xvfb, 2026-11-30) against a local Core:
 - Switching the gateway on started it, and a Claude Code telemetry record appeared live as `C3-M`.
 - After a restart, the gateway came back on and the last result was restored.
 
-The tray itself wasn't checked: the container has no desktop session for a tray. Windows and macOS are checked by CI builds only so far.
+The tray itself wasn't checked there: the container has no desktop session for a tray.
+
+Checked on Windows 11 Pro on Arm (UTM VM on Apple silicon, 2026-12-01) with the unsigned Arm64 build from CI, on a fresh account with nothing set up:
+
+- On first launch the gateway came up on its own, and Claude Code (a `.claude` folder) was connected: the app wrote its telemetry settings, with the token, into `%USERPROFILE%\.claude\settings.json`.
+- A telemetry record shaped like Claude Code's `api_request`, sent with those settings, became a Measured event (`B2-S`) in the hosted Core.
+- The tray icon starts in Windows' hidden-icons area (Windows' default for new apps); clicking it opens the panel with the result and the total.
