@@ -306,10 +306,6 @@ fn main() {
                         eprintln!("{e}");
                     }
                 }
-                if let Err(e) = sync_tools(&handle).await {
-                    eprintln!("{e}");
-                }
-                let _ = handle.emit("stargrain://updated", ());
                 // Start at login, set once on first run so a user who turns it off in System
                 // Settings (or Windows' Startup apps) stays off. Release builds only, so
                 // development builds don't register themselves.
@@ -320,6 +316,24 @@ fn main() {
                     if let Err(e) = handle.autolaunch().enable() {
                         eprintln!("Can't set Stargrain to start at login: {e}");
                     }
+                }
+                // Look again every few minutes, so a tool installed after Stargrain (or a settings
+                // file the tool rewrote) is connected without a restart. Files are only written
+                // when something changed.
+                let mut last = String::new();
+                loop {
+                    let now = match sync_tools(&handle).await {
+                        Ok(list) => serde_json::to_string(&list).unwrap_or_default(),
+                        Err(e) => e,
+                    };
+                    if now != last {
+                        let _ = handle.emit("stargrain://updated", ());
+                        last = now;
+                    }
+                    let _ = tauri::async_runtime::spawn_blocking(|| {
+                        std::thread::sleep(std::time::Duration::from_secs(120))
+                    })
+                    .await;
                 }
             });
             Ok(())

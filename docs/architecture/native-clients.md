@@ -194,7 +194,7 @@ These match the counting rules for the APIs themselves (§4.2). Only the model a
 Someone who installs the desktop app shouldn't have to edit config files or environment variables. So:
 
 - **The gateway is on** unless the user switches it off, and a release build sets itself to start at login on first run (once, so a user who turns that off in the system settings stays off).
-- **Installed coding tools are connected automatically** at every launch. `stargrain_gateway::connect` writes the gateway's OTLP address and per-install token into each tool's own settings file, read from each tool's source (2026-12-01):
+- **Installed coding tools are connected automatically** at launch and every two minutes after, so a tool installed after Stargrain is picked up without a restart (files are only rewritten when something changed). `stargrain_gateway::connect` writes the gateway's OTLP address and per-install token into each tool's own settings file, read from each tool's source (2026-12-01):
 
   | Tool | File | What Stargrain writes |
   |---|---|---|
