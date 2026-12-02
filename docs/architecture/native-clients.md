@@ -2,7 +2,7 @@
 
 How Stargrain brings what the browser extension shows (cost, electricity, CO₂e, water, heat and the indicator code for each AI reply) to the AI apps people use outside the browser: desktop apps, mobile apps, developer tools and their own API traffic. The design shares one core across every platform and puts each AI company and each operating system behind its own adapter. Spec references: §2 (product layers), §3.1 (chat apps), §8.3 (confidence tiers), §9.5 (APIs vs MCP), §12 (porting), §14.1 (privacy), RFC 0001 §3.1–§3.2 (edge and workstation profiles, buffered export).
 
-**Status:** Draft v0.1, 2026-11-30. Phase 0 is built: the shared Rust core and a diagnostic CLI (`subscriber-client/native/`), the shared AI-app adapter file (`subscriber-client/adapters/`), and test vectors that the extension, the JS SDK and the Rust core all pass (`subscriber-client/conformance/`). The CLI was checked against a local Core with self-registration off and with keys required: registration, the Test sample, measured events from an API response, the summary, a revoked key, and an event sent after Core came back. **Phase 1 is under way:** the local gateway (API proxy for Anthropic, OpenAI, Gemini and Ollama, with streaming, plus an OTLP receiver, JSON or protobuf, for Claude Code, Codex CLI and Gemini CLI), and the Tauri desktop app (tray badge, the popup's panel, gateway switch). Both have been checked on Linux against a local Core; Windows and macOS are built in CI. Everything after Phase 1 is a plan. The diagrams are Mermaid.
+**Status:** Draft v0.1, 2026-11-30. Phase 0 is built: the shared Rust core and a diagnostic CLI (`subscriber-client/native/`), the shared AI-app adapter file (`subscriber-client/adapters/`), and test vectors that the extension, the JS SDK and the Rust core all pass (`subscriber-client/conformance/`). The CLI was checked against a local Core with self-registration off and with keys required: registration, the Test sample, measured events from an API response, the summary, a revoked key, and an event sent after Core came back. **Phase 1 is under way:** the local gateway (API proxy for Anthropic, OpenAI, Gemini and Ollama, with streaming, plus an OTLP receiver, JSON or protobuf, for Claude Code, Codex CLI and Gemini CLI), and the Tauri desktop app (tray badge, the popup's panel, gateway switch). Both have been checked on Linux against a local Core; Windows and macOS are built in CI. Everything after Phase 1 is a plan. The diagrams are Mermaid; per-app diagrams are in [`native-apps.md`](native-apps.md).
 
 **Contents**
 
@@ -194,7 +194,7 @@ These match the counting rules for the APIs themselves (§4.2). Only the model a
 Someone who installs the desktop app shouldn't have to edit config files or environment variables. So:
 
 - **The gateway is on** unless the user switches it off, and a release build sets itself to start at login on first run (once, so a user who turns that off in the system settings stays off).
-- **Installed coding tools are connected automatically** at every launch. `stargrain_gateway::connect` writes the gateway's OTLP address and per-install token into each tool's own settings file, read from each tool's source (2026-12-01):
+- **Installed coding tools are connected automatically** at launch and every two minutes after, so a tool installed after Stargrain is picked up without a restart (files are only rewritten when something changed). `stargrain_gateway::connect` writes the gateway's OTLP address and per-install token into each tool's own settings file, read from each tool's source (2026-12-01):
 
   | Tool | File | What Stargrain writes |
   |---|---|---|
@@ -238,6 +238,8 @@ One AI product = one entry in `subscriber-client/adapters/apps.json`. The file h
 
 The shells are thin: each renders the core's panel model, owns the OS permissions and hosts the capture adapters.
 
+A diagram of each app as built (desktop, CLI and gateway, Android, iOS) is in [`native-apps.md`](native-apps.md).
+
 | Platform | Shell | Badge equivalent | Panel | Capture hosted | Distribution |
 |---|---|---|---|---|---|
 | Windows 10/11 | Tauri 2 (Rust + WebView2) | Tray icon with the grade color and code | Tray flyout: the extension popup's layout, same CSS | UIA adapter, gateway, OTLP receiver | MSIX in the Microsoft Store, plus signed MSI on GitHub Releases |
@@ -269,7 +271,7 @@ sequenceDiagram
     Core->>Core: ReplyTracker: finished and new?
   end
   Core->>KV: running total for this conversation
-  Core->>Core: input = prior + user chars; tokens = ceil(chars / 4)
+  Core->>Core: input = prior + user chars, then tokens = ceil(chars / 4)
   Core->>Core: consent still on? build event (Estimated)
   Core->>KV: outbox.push(event)
   Core->>SC: POST /v1/events (Bearer key)
