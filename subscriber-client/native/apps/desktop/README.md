@@ -4,7 +4,8 @@ A tray app for Windows and macOS, with Linux provisional, built on the shared co
 
 **Phase 1 (this version):**
 
-- **Tray icon** in the grade's color, like the extension's toolbar badge. The code shows in the tooltip, and next to the icon on macOS and Linux. Click it, or choose **Open Stargrain**, for the panel.
+- **Tray icon:** the Stargrain sparkle in the grade's color, like the extension's toolbar badge, grey until the first result. The code shows in the tooltip, and next to the icon on macOS and Linux. Click it, or choose **Open Stargrain**, for the panel.
+- **On macOS, a Dock icon** as well, so Stargrain is in Cmd-Tab like other apps. Clicking it reopens the panel.
 - **The panel**, in the extension popup's style and wording: last result, your total (each with **More detail**), the Test button, the Core address, and anything waiting to be sent.
 - **Works out of the box.** The local gateway is on from the first launch, and release builds start at login. Claude Code, Codex CLI and Gemini CLI are found and connected automatically: the app writes their telemetry settings (address and token) into each tool's own settings file, and the panel lists them with an off switch each, which removes exactly what was written. Tools that already send telemetry elsewhere are left alone. Design: [`native-clients.md` §4.4](../../../../docs/architecture/native-clients.md#44-works-out-of-the-box).
 - **Your own apps** can be pointed at the gateway too (the API addresses under "Connect your own apps"); those are measured exactly from their API responses.
