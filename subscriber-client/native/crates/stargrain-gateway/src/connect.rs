@@ -154,6 +154,11 @@ pub fn disconnect(tool: Tool, home: &Path, base: &str) -> io::Result<ToolStatus>
 
 /// Write via a temporary file in the same folder, then rename over the target.
 fn write_atomic(path: &Path, contents: &str) -> io::Result<()> {
+    // Unchanged: don't touch the file (the app re-checks tools every few minutes, and tools such
+    // as Claude Code watch their settings file).
+    if fs::read_to_string(path).is_ok_and(|old| old == contents) {
+        return Ok(());
+    }
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
     }
