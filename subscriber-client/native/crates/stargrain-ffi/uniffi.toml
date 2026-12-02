@@ -1,0 +1,6 @@
+[bindings.kotlin]
+package_name = "org.aifore.stargrain.core"
+cdylib_name = "stargrain_ffi"
+
+[bindings.swift]
+module_name = "StargrainCore"

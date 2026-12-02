@@ -10,6 +10,9 @@ Versions follow [Semantic Versioning](https://semver.org/). The format follows [
 
 ## Unreleased
 
+### Added
+- **Stargrain for Android** (`subscriber-client/native/apps/android`, Phase 3 store build): Kotlin and Compose over the Rust core through the new `stargrain-ffi` crate (UniFFI). Main screen like the desktop panel, a share target that counts the characters of a copied reply or conversation (never the text) and records an Estimated event after the user confirms, and a Quick Settings tile with the latest badge. New `stargrain_core::share` splits shared text into the user's and the AI's characters. Checked on the Android 16 emulator against the hosted Core.
+
 ### Changed
 - **Stargrain desktop:** coding tools installed after Stargrain are connected within two minutes, without a restart; settings files are only rewritten when something changed.
 - **Stargrain desktop: works out of the box.** The gateway is on from the first launch, release builds start at login, and installed coding tools (Claude Code, Codex CLI, Gemini CLI) are connected automatically by writing their telemetry settings, token included, into each tool's own settings file. The panel lists the tools with an off switch each, which removes exactly what was written; tools that already send telemetry elsewhere, and settings files that can't be parsed, are left alone. API addresses are never set automatically. New `stargrain connect` / `stargrain disconnect` CLI commands do the same. Checked on macOS with Claude Code 2.1.334: its telemetry reached the gateway and Core as a Measured event. Design: `docs/architecture/native-clients.md` §4.4.

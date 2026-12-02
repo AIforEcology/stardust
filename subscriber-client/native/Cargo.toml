@@ -2,7 +2,7 @@
 # Design: docs/architecture/native-clients.md
 [workspace]
 resolver = "2"
-members = ["crates/stargrain-core", "crates/stargrain-platform", "crates/stargrain-gateway", "crates/stargrain-cli"]
+members = ["crates/stargrain-core", "crates/stargrain-platform", "crates/stargrain-gateway", "crates/stargrain-cli", "crates/stargrain-ffi"]
 # The desktop app is its own workspace: it needs the system webview libraries to build.
 exclude = ["apps"]
 

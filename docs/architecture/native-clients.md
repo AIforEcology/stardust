@@ -374,7 +374,7 @@ subscriber-client/
     crates/stargrain-core     Shared core (Phase 0, built)
     crates/stargrain-cli      Diagnostic CLI: register, test, record, summary, flush (Phase 0, built)
     crates/stargrain-gateway  Local gateway + OTLP receiver (Phase 1)
-    crates/stargrain-ffi      UniFFI bindings for Swift and Kotlin (Phase 3)
+    crates/stargrain-ffi      UniFFI bindings for Swift and Kotlin (built: Android uses it)
     apps/desktop              Tauri 2 shell (Phase 1)
     apps/android              Kotlin shell (Phase 3)
     apps/ios                  SwiftUI shell, Safari Web Extension, share extension (Phase 4)
