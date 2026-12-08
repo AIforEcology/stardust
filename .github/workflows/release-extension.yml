@@ -1,7 +1,14 @@
 name: Release extension
 
-# Push a tag like extension-v0.1.1 to build the store package and attach it to a GitHub Release.
-# Upload that zip to the Chrome Web Store and Microsoft Edge Add-ons dashboards.
+# Two ways to release the browser extension; both build the store package and attach it to a
+# GitHub Release:
+#
+# - Actions tab -> "Release extension" -> "Run workflow" (on main). It reads the version from
+#   package.json, refuses if that version was already released, and creates the release and its
+#   extension-v<version> tag together. No tag needs pushing.
+# - Push a tag like extension-v0.1.6; the tag must match package.json.
+#
+# Then upload the zip to the Chrome Web Store and Microsoft Edge Add-ons dashboards.
 #
 # Later: both stores have publish APIs (Chrome Web Store API, Edge Add-ons API). Add their
 # credentials as repository secrets and an upload step here to publish automatically.
@@ -9,6 +16,12 @@ name: Release extension
 on:
   push:
     tags: ["extension-v*"]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or commit to release (default: main)"
+        required: false
+        default: main
 
 permissions:
   contents: read
@@ -23,15 +36,30 @@ jobs:
         working-directory: subscriber-client/browser-extension
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      - name: Tag matches package.json version
+      - name: Work out the version and tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
         run: |
-          want="extension-v$(node -p 'require("./package.json").version')"
-          if [ "$GITHUB_REF_NAME" != "$want" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME doesn't match package.json (expected $want)"; exit 1
+          version="$(node -p 'require("./package.json").version')"
+          tag="extension-v$version"
+          if [ "$EVENT" = "push" ]; then
+            if [ "$GITHUB_REF_NAME" != "$tag" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME doesn't match package.json (expected $tag)"; exit 1
+            fi
+          elif gh release view "$tag" >/dev/null 2>&1 || git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "::error::$tag is already released or tagged. Bump the version in package.json first (npm version patch)."; exit 1
           fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "Releasing $tag from $(git rev-parse --short HEAD)"
+      - run: npm run check-version
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
@@ -40,11 +68,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         # Two copies of the same zip: a versioned one for people downloading it
-        # (stargrain-extension-0.1.5.zip), and a fixed name that
+        # (stargrain-extension-0.1.6.zip), and a fixed name that
         # releases/latest/download/stargrain-extension.zip links can rely on.
+        # On a manual run, --target makes GitHub create the tag on the commit that was built.
         run: |
-          version="${GITHUB_REF_NAME#extension-v}"
-          cp stargrain-extension.zip "stargrain-extension-$version.zip"
-          gh release create "$GITHUB_REF_NAME" "stargrain-extension-$version.zip" stargrain-extension.zip \
-            --title "Stargrain browser extension ${GITHUB_REF_NAME#extension-v}" \
+          cp stargrain-extension.zip "stargrain-extension-$VERSION.zip"
+          gh release create "$TAG" "stargrain-extension-$VERSION.zip" stargrain-extension.zip \
+            --target "$SHA" \
+            --title "Stargrain browser extension $VERSION" \
             --notes-file store/RELEASE_NOTES.md
