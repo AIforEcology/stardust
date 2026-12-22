@@ -26,7 +26,7 @@ from .models import EnrichedEvent
 log = logging.getLogger(__name__)
 
 # Bump when adding a migration; migrations run in order on open.
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 _MIGRATIONS: List[str] = [
     # v1
@@ -113,6 +113,13 @@ _MIGRATIONS: List[str] = [
     ALTER TABLE api_keys ADD COLUMN sandbox INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE events ADD COLUMN sandbox INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE orders ADD COLUMN sandbox INTEGER NOT NULL DEFAULT 0;
+    """,
+    # v6: efficiency figures (efficiency.py, spec §21). Whether token counts were estimated is back-filled
+    # from each event's JSON; useful_output is NULL where the client didn't report it.
+    """
+    ALTER TABLE events ADD COLUMN tokens_estimated INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE events ADD COLUMN useful_output INTEGER;
+    UPDATE events SET tokens_estimated = COALESCE(json_extract(data, '$.tokens_estimated'), 0);
     """,
 ]
 
@@ -227,8 +234,8 @@ class Store:
                 """INSERT INTO events (event_id, ts, user_id, org_id, source_layer, provider, model, region,
                        tokens_in, tokens_out, tokens_cached_in, cost_usd, energy_wh, co2e_g, water_ml,
                        water_onsite_ml, water_offsite_ml, heat_rejected_wh, heat_recovered_wh,
-                       confidence_tier, indicator_code, data, sandbox)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                       confidence_tier, indicator_code, data, sandbox, tokens_estimated, useful_output)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                    ON CONFLICT (event_id) DO NOTHING""",
                 (
                     str(e.event_id), _utc(e.timestamp),
@@ -238,7 +245,8 @@ class Store:
                     e.energy_wh, e.co2e_g, e.water_ml,
                     e.water_onsite_ml, e.water_offsite_ml, e.heat_rejected_wh, e.heat_recovered_wh,
                     e.confidence_tier.value, e.indicator_code,
-                    e.model_dump_json(), int(sandbox),
+                    e.model_dump_json(), int(sandbox), int(e.tokens_estimated),
+                    None if e.useful_output is None else int(e.useful_output),
                 ),
             )
             return cur.rowcount == 1
@@ -294,6 +302,42 @@ class Store:
                           COALESCE(SUM(heat_rejected_wh), 0) AS heat_rejected_wh,
                           SUM(heat_recovered_wh) AS heat_recovered_wh
                    FROM events {where} GROUP BY day ORDER BY day""",
+                args,
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def usage_by(self, group: str, *, user_id: Optional[UUID] = None, org_id: Optional[UUID] = None,
+                 since: Optional[datetime] = None, until: Optional[datetime] = None, sandbox: bool = False,
+                 reported_tokens_only: bool = False) -> List[Dict[str, Any]]:
+        """Usage per ``"model"`` or per ``"day"`` (UTC), for the efficiency figures (efficiency.py).
+
+        ``priced_*`` columns cover only calls with a known price, so costs divide by the right calls.
+        ``reported_tokens_only`` leaves out calls with estimated or missing token counts.
+        """
+        keys = {"model": "provider, model", "day": "substr(ts, 1, 10) AS day"}[group]
+        by = {"model": "provider, model", "day": "day"}[group]
+        where, args = self._filters(user_id, org_id, since, until, sandbox)
+        if reported_tokens_only:
+            where += " AND tokens_estimated = 0 AND (tokens_in IS NOT NULL OR tokens_out IS NOT NULL)"
+        priced = "CASE WHEN cost_usd IS NOT NULL THEN {} END"
+        outcome = "CASE WHEN useful_output IS NOT NULL THEN {} END"
+        sums = {
+            "tokens_in": "tokens_in", "tokens_out": "tokens_out", "tokens_cached_in": "tokens_cached_in",
+            "cost_usd": "cost_usd", "energy_wh": "energy_wh", "co2e_g": "co2e_g",
+            "token_energy_wh": "CASE WHEN tokens_in IS NOT NULL OR tokens_out IS NOT NULL THEN energy_wh END",
+            "estimated_calls": "tokens_estimated",
+            "priced_tokens_in": priced.format("tokens_in"), "priced_tokens_out": priced.format("tokens_out"),
+            "priced_tokens_cached_in": priced.format("tokens_cached_in"),
+            "useful_calls": "useful_output",
+            "outcome_cost_usd": outcome.format("cost_usd"), "outcome_energy_wh": outcome.format("energy_wh"),
+        }
+        columns = ", ".join(f"COALESCE(SUM({expr}), 0) AS {name}" for name, expr in sums.items())
+        with self._lock:
+            rows = self._conn.execute(
+                f"""SELECT {keys}, COUNT(*) AS calls, COUNT(cost_usd) AS priced_calls,
+                          COUNT(useful_output) AS outcome_calls, COUNT({outcome.format("cost_usd")}) AS outcome_priced_calls,
+                          COALESCE(MAX(tokens_in), 0) AS max_tokens_in, {columns}
+                   FROM events {where} GROUP BY {by} ORDER BY {by}""",
                 args,
             ).fetchall()
         return [dict(r) for r in rows]

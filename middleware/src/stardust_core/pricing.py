@@ -10,8 +10,9 @@ import logging
 import math
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, FrozenSet, List, Optional
 
 from .config import load_json
 
@@ -48,11 +49,25 @@ class Price:
         return self.service_tiers.get(service_tier or "standard", self)
 
 
+# Features that would break a workload if a model lacked them.
+_CAPABILITIES = ("supports_function_calling", "supports_response_schema", "supports_vision", "supports_pdf_input")
+
+
+@dataclass(frozen=True)
+class ModelInfo:
+    """What the price file says about a model besides its price."""
+
+    max_input_tokens: Optional[int]
+    retires: Optional[date]
+    capabilities: FrozenSet[str]
+
+
 class PricingTable:
-    def __init__(self, prices: Dict[str, Price], source: str):
+    def __init__(self, prices: Dict[str, Price], source: str, info: Optional[Dict[str, ModelInfo]] = None):
         self._prices = prices
+        self._info = info or {}
         self.source = source
-        self._dated_cache: Dict[str, Optional[Price]] = {}
+        self._dated_cache: Dict[str, Optional[str]] = {}
 
     def __len__(self) -> int:
         return len(self._prices)
@@ -75,6 +90,7 @@ class PricingTable:
         if not isinstance(raw, dict):
             raise ValueError(f"{source}: expected a JSON object keyed by model name")
         prices: Dict[str, Price] = {}
+        info: Dict[str, ModelInfo] = {}
         for name, entry in raw.items():
             if name == "sample_spec" or not isinstance(entry, dict):
                 continue
@@ -82,7 +98,8 @@ class PricingTable:
             price = _parse_price(entry, service_tiers=tiers)
             if price:
                 prices[name.lower()] = price
-        return cls(prices, source=source)
+                info[name.lower()] = _parse_info(entry)
+        return cls(prices, source=source, info=info)
 
     def diff(self, newer: "PricingTable") -> Dict[str, List[str]]:
         """Models added, removed and re-priced going from this table to ``newer``."""
@@ -94,14 +111,22 @@ class PricingTable:
         }
 
     def lookup(self, provider: str, model: str) -> Optional[Price]:
+        key = self._key(provider, model)
+        return self._prices[key] if key else None
+
+    def info(self, provider: str, model: str) -> Optional[ModelInfo]:
+        key = self._key(provider, model)
+        return self._info.get(key) if key else None
+
+    def _key(self, provider: str, model: str) -> Optional[str]:
+        """The price file's name for a model."""
         model = model.lower()
         if model in self._prices:
-            return self._prices[model]
+            return model
         prefixes = ["", *_PROVIDER_PREFIXES.get(provider.lower(), [f"{provider.lower()}/"])]
         for prefix in prefixes[1:]:
-            hit = self._prices.get(prefix + model)
-            if hit:
-                return hit
+            if prefix + model in self._prices:
+                return prefix + model
         # Fall back to a dated snapshot, e.g. "claude-opus-4-1" → "anthropic.claude-opus-4-1-20250805-v1:0".
         for prefix in prefixes:
             hit = self._dated(prefix + model)
@@ -109,12 +134,12 @@ class PricingTable:
                 return hit
         return None
 
-    def _dated(self, name: str) -> Optional[Price]:
+    def _dated(self, name: str) -> Optional[str]:
         if name not in self._dated_cache:
             pattern = re.compile(re.escape(name) + r"-\d{8}(-v\d+(:\d+)?)?$")
             matches = sorted(k for k in self._prices if pattern.match(k))
             # Latest snapshot wins.
-            self._dated_cache[name] = self._prices[matches[-1]] if matches else None
+            self._dated_cache[name] = matches[-1] if matches else None
         return self._dated_cache[name]
 
     def cost_usd(
@@ -153,6 +178,16 @@ def _parse_price(entry: dict, suffix: str = "", service_tiers: Optional[Dict[str
     read, write = (entry.get(k + suffix) for k in ("cache_read_input_token_cost", "cache_creation_input_token_cost"))
     return Price(float(p_in), float(p_out), float(read) if _is_price(read) else None,
                  float(write) if _is_price(write) else None, service_tiers or {})
+
+
+def _parse_info(entry: dict) -> ModelInfo:
+    limit = entry.get("max_input_tokens")
+    try:
+        retires = date.fromisoformat(entry["deprecation_date"])
+    except (KeyError, TypeError, ValueError):
+        retires = None
+    return ModelInfo(int(limit) if isinstance(limit, (int, float)) and not isinstance(limit, bool) else None, retires,
+                     frozenset(c for c in _CAPABILITIES if entry.get(c) is True))
 
 
 def _is_price(v: object) -> bool:

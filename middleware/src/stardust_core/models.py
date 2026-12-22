@@ -54,6 +54,8 @@ class UsageEvent(BaseModel):
     tokens_cache_write: Optional[int] = Field(default=None, ge=0)
     service_tier: Optional[ServiceTier] = None  # None = not reported, priced as standard
     tokens_estimated: bool = False
+    # Whether the call produced something used: a finished task, an accepted answer (UOC, §21.2). None = not reported.
+    useful_output: Optional[bool] = None
     compute_seconds: Optional[float] = Field(default=None, ge=0)
     bytes_transferred: Optional[int] = Field(default=None, ge=0)
     storage_delta_bytes: Optional[int] = None

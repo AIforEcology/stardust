@@ -17,6 +17,7 @@ A span becomes a Stardust usage event when it carries `gen_ai.usage.input_tokens
 | `gen_ai.usage.cache_read.input_tokens` | `tokens_cached_in` |
 | `gen_ai.usage.cache_creation.input_tokens` | `tokens_cache_write` |
 | `stardust.service_tier`, else `openai.response.service_tier` (or older `gen_ai.openai.response.service_tier`) | `service_tier`, when it is `standard`, `batch`, `flex` or `priority` |
+| `stardust.useful_output` (optional, bool) | `useful_output` |
 | `cloud.region` | `region`, which selects the grid factors |
 | `stardust.source_layer` (optional) | `source_layer`, default `infra_agent` |
 | `stardust.user_id`, `stardust.org_id` (optional, UUIDs) | pseudonymous ids (§14.1) |
@@ -38,6 +39,7 @@ One `stardust.impact` span (kind `INTERNAL`) per enriched event, from resource `
 | `gen_ai.usage.cache_read.input_tokens` | int | Cached input tokens |
 | `gen_ai.usage.cache_creation.input_tokens` | int | Input tokens written to the cache; **omitted** when not reported |
 | `stardust.service_tier` | string | `standard` / `batch` / `flex` / `priority`; **omitted** when not reported |
+| `stardust.useful_output` | bool | Whether the call produced something used; **omitted** when not reported |
 | `cloud.region` | string | Processing region. It's a span attribute because Core's resource isn't the workload's |
 | `stardust.event_id` | string | Stardust event UUID |
 | `stardust.source_layer` | string | `chat_plugin` / `browser_ext` / `infra_agent` / `native_app` |

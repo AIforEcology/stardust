@@ -56,13 +56,16 @@ class Methodology:
 
     # --- the engine ----------------------------------------------------------
 
+    def token_energy_wh(self, tier: str, tokens_in: int, tokens_out: int) -> float:
+        factor_tier = tier if tier != "unknown" else self.cfg["model_tiers"]["unknown_tier_uses"]
+        f = self.cfg["token_energy_wh"][factor_tier]
+        return tokens_in * f["input_per_token"] + tokens_out * f["output_per_token"]
+
     def energy_wh(self, event: UsageEvent, tier: str) -> Tuple[float, ConfidenceTier]:
         if event.tokens_in is None and event.tokens_out is None:
             return float(self.cfg["estimated_per_query_wh"]["value"]), ConfidenceTier.estimated
 
-        factor_tier = tier if tier != "unknown" else self.cfg["model_tiers"]["unknown_tier_uses"]
-        f = self.cfg["token_energy_wh"][factor_tier]
-        wh = (event.tokens_in or 0) * f["input_per_token"] + (event.tokens_out or 0) * f["output_per_token"]
+        wh = self.token_energy_wh(tier, event.tokens_in or 0, event.tokens_out or 0)
 
         # Modeled is the ceiling for token-derived energy: the tokens may be measured, the energy is not (§8.2).
         confidence = ConfidenceTier.estimated if (tier == "unknown" or event.tokens_estimated) else ConfidenceTier.modeled

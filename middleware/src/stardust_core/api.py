@@ -14,7 +14,7 @@ import threading
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Deque, Dict, List, Optional, Tuple
 from uuid import UUID, uuid4
 
@@ -25,7 +25,7 @@ from opentelemetry.sdk.metrics.export import MetricReader
 from opentelemetry.sdk.trace.export import SpanExporter
 from pydantic import BaseModel, Field
 
-from . import auth, indicator
+from . import auth, efficiency, indicator
 from .auth import AuthError, Principal
 from .broker import Broker, BrokerError
 from . import __version__
@@ -329,6 +329,8 @@ def create_app(
             # The deployed commit (short SHA), set at build time by deploy/auto-deploy.sh (deploy/README.md).
             "commit": os.environ.get("STARDUST_COMMIT") or "unknown",
         }
+        if settings.efficiency:
+            body["efficiency"] = True
         if "footprint" in cfg:
             body["footprint"] = {
                 "file": str(settings.footprint_path),
@@ -466,6 +468,55 @@ def create_app(
         body: dict = {"days": store.daily(user_id=user_id, org_id=org_id, since=since, until=until,
                                           sandbox=sandboxed(caller))}
         if sandboxed(caller):
+            body["sandbox"] = True
+        return body
+
+    # --- efficiency (§21) ------------------------------------------------------
+
+    candidates = load_json(settings.candidates_path)["providers"] if settings.efficiency else {}
+
+    def usage_periods(group: str, days: int, scope: dict, **kw) -> Tuple[dict, List[dict], List[dict]]:
+        """Usage for the last ``days`` days, and for the same length of time before that."""
+        until = datetime.now(timezone.utc)
+        since, before = until - timedelta(days=days), until - timedelta(days=2 * days)
+        period = {"days": days, "since": since.isoformat(), "until": until.isoformat()}
+        return (period, store.usage_by(group, since=since, until=until, **scope, **kw),
+                store.usage_by(group, since=before, until=since, **scope, **kw))
+
+    def efficiency_scope(caller: Optional[Principal], user_id: Optional[UUID], org_id: Optional[UUID]) -> dict:
+        if not settings.efficiency:
+            raise AuthError(404, "not_found", "efficiency figures are off (STARDUST_EFFICIENCY)")
+        user_id, org_id = reporting(caller, user_id, org_id)
+        return {"user_id": user_id, "org_id": org_id, "sandbox": sandboxed(caller)}
+
+    @app.get("/v1/efficiency")
+    def efficiency_figures(user_id: Optional[UUID] = None, org_id: Optional[UUID] = None,
+                           days: int = Query(30, ge=1, le=365),
+                           caller: Optional[Principal] = Depends(principal)) -> dict:
+        """Cost, energy and CO₂e per call and per 1,000 tokens, by model and by day (UTC)."""
+        scope = efficiency_scope(caller, user_id, org_id)
+        period, current, previous = usage_periods("model", days, scope)
+        daily = store.usage_by("day", since=datetime.fromisoformat(period["since"]),
+                               until=datetime.fromisoformat(period["until"]), **scope)
+        body = {"period": period, "models": efficiency.by_model(current, previous, engine),
+                "days": [{"day": g["day"], **efficiency.figures(g)} for g in daily],
+                "notes": efficiency.NOTES, "methodology_version": engine.version}
+        if scope["sandbox"]:
+            body["sandbox"] = True
+        return body
+
+    @app.get("/v1/recommendations")
+    def recommendations(user_id: Optional[UUID] = None, org_id: Optional[UUID] = None,
+                        days: int = Query(30, ge=1, le=365),
+                        caller: Optional[Principal] = Depends(principal)) -> dict:
+        """Suggestions Core has evidence for: models worth testing, caching to check, rising cost per call."""
+        scope = efficiency_scope(caller, user_id, org_id)
+        period, current, previous = usage_periods("model", days, scope, reported_tokens_only=True)
+        body = {"period": period, "minimum_calls": efficiency.MIN_CALLS,
+                "recommendations": efficiency.recommend(current, previous, engine, candidates,
+                                                        datetime.now(timezone.utc).date()),
+                "notes": efficiency.NOTES, "methodology_version": engine.version}
+        if scope["sandbox"]:
             body["sandbox"] = True
         return body
 
