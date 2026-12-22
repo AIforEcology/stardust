@@ -91,7 +91,7 @@ def test_api_and_database_agree(client, dsn, seeded):
     tn, pwr = seeded
     allocations = load_allocations(INTEL / "data" / "allocations.json")
     grids = load_grids(INTEL / "data" / "grids.json")
-    core = __import__("json").loads((INTEL.parent / "schema" / "factors" / "methodology-v0.2.json").read_text())
+    core = __import__("json").loads((INTEL.parent / "schema" / "factors" / "methodology-v0.3.json").read_text())
     today = dt.date(2026, 11, 5)
 
     via_api = build_footprint(allocations, grids, core, ApiLedger("http://testserver", client=client), today=today)

@@ -15,11 +15,13 @@ A span becomes a Stardust usage event when it carries `gen_ai.usage.input_tokens
 | `gen_ai.usage.input_tokens` | `tokens_in` |
 | `gen_ai.usage.output_tokens` | `tokens_out` |
 | `gen_ai.usage.cache_read.input_tokens` | `tokens_cached_in` |
+| `gen_ai.usage.cache_creation.input_tokens` | `tokens_cache_write` |
+| `stardust.service_tier`, else `openai.response.service_tier` (or older `gen_ai.openai.response.service_tier`) | `service_tier`, when it is `standard`, `batch`, `flex` or `priority` |
 | `cloud.region` | `region`, which selects the grid factors |
 | `stardust.source_layer` (optional) | `source_layer`, default `infra_agent` |
 | `stardust.user_id`, `stardust.org_id` (optional, UUIDs) | pseudonymous ids (§14.1) |
 
-- **Cached tokens:** current semconv counts cached tokens inside `input_tokens`. If cache reads exceed `input_tokens`, the instrumentation clearly excluded them, so Core adds cache reads and writes back into the input total.
+- **Cached tokens:** current semconv counts cached tokens inside `input_tokens`. If cache reads and writes together exceed `input_tokens`, the instrumentation clearly excluded them, so Core adds cache reads and writes back into the input total.
 - **Idempotent:** `event_id` is a UUIDv5 of the span's trace and span ids, so a collector retry never double counts.
 - **Partial success:** GenAI spans with unusable data (e.g. negative token counts) are reported back as `partial_success.rejected_spans`.
 
@@ -34,6 +36,8 @@ One `stardust.impact` span (kind `INTERNAL`) per enriched event, from resource `
 | `gen_ai.usage.input_tokens` | int | Input tokens, including cached |
 | `gen_ai.usage.output_tokens` | int | Output tokens |
 | `gen_ai.usage.cache_read.input_tokens` | int | Cached input tokens |
+| `gen_ai.usage.cache_creation.input_tokens` | int | Input tokens written to the cache; **omitted** when not reported |
+| `stardust.service_tier` | string | `standard` / `batch` / `flex` / `priority`; **omitted** when not reported |
 | `cloud.region` | string | Processing region. It's a span attribute because Core's resource isn't the workload's |
 | `stardust.event_id` | string | Stardust event UUID |
 | `stardust.source_layer` | string | `chat_plugin` / `browser_ext` / `infra_agent` / `native_app` |

@@ -45,3 +45,41 @@ def test_non_object_file_rejected(tmp_path: Path):
     p.write_text("[1, 2]")
     with pytest.raises(ValueError):
         PricingTable.load(p)
+
+
+FULL = {"m": {
+    "input_cost_per_token": 4e-6, "output_cost_per_token": 2e-5,
+    "cache_read_input_token_cost": 2e-7, "cache_creation_input_token_cost": 5e-6,
+    "input_cost_per_token_batches": 2e-6, "output_cost_per_token_batches": 1e-5,
+    "cache_read_input_token_cost_batches": 1e-7, "cache_creation_input_token_cost_batches": 2.5e-6,
+    "input_cost_per_token_priority": 8e-6, "output_cost_per_token_priority": 4e-5,
+    # Incomplete tier: ignored, so flex falls back to standard.
+    "input_cost_per_token_flex": 2e-6,
+}}
+
+
+def test_cache_write_rate():
+    t = PricingTable.from_raw(FULL, "test")
+    # 1000 in = 500 cached + 300 written + 200 plain
+    expected = 200 * 4e-6 + 500 * 2e-7 + 300 * 5e-6 + 100 * 2e-5
+    assert t.cost_usd("x", "m", 1000, 100, 500, 300) == pytest.approx(expected)
+    assert t.cost_usd("x", "m", 1000, 100, 500, 300, "batch") == pytest.approx(expected / 2)
+
+
+def test_cache_write_without_a_listed_rate_bills_as_input(pricing_file):
+    t = PricingTable.load(pricing_file)
+    assert t.cost_usd("anthropic", "claude-test-opus", 1000, 0, None, 400) == t.cost_usd("anthropic", "claude-test-opus", 1000, 0)
+
+
+def test_service_tiers():
+    t = PricingTable.from_raw(FULL, "test")
+    standard = t.cost_usd("x", "m", 1000, 100)
+    assert t.cost_usd("x", "m", 1000, 100, service_tier="standard") == standard
+    assert t.cost_usd("x", "m", 1000, 100, service_tier="batch") == pytest.approx(standard / 2)
+    assert t.cost_usd("x", "m", 1000, 100, service_tier="priority") == pytest.approx(standard * 2)
+    assert t.cost_usd("x", "m", 1000, 100, service_tier="flex") == standard
+
+
+def test_a_batch_price_change_counts_as_repriced():
+    newer = {"m": {**FULL["m"], "input_cost_per_token_batches": 1e-6}}
+    assert PricingTable.from_raw(FULL, "a").diff(PricingTable.from_raw(newer, "b"))["changed"] == ["m"]

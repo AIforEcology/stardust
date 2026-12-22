@@ -3,7 +3,10 @@ from pathlib import Path
 
 import pytest
 
+from stardust_core.config import load_json
+from stardust_core.methodology import Methodology
 from stardust_core.models import UsageEvent
+from stardust_core.pricing import PricingTable
 from stardust_core.sji import esc_of
 
 
@@ -52,7 +55,7 @@ def test_frontier_us_worked_example(engine):
     assert e.grid_style.value == "grid-blend"
     assert e.grid_majority_share_pct == 43
     assert e.grid_diversified is False
-    assert e.methodology_version == "0.2.0"
+    assert e.methodology_version == "0.3.0"
 
 
 def test_reported_energy_reuse_factor_gives_heat_recovered(engine):
@@ -129,12 +132,58 @@ def test_model_tier_edge_cases(engine, model, tier):
 
 
 def test_v01_factor_file_still_enriches_without_heat(pricing_file):
-    from stardust_core.config import load_json
-    from stardust_core.methodology import Methodology
-    from stardust_core.pricing import PricingTable
-
     v01 = load_json(Path(__file__).resolve().parents[2] / "schema" / "factors" / "methodology-v0.1.json")
     e = Methodology(v01, PricingTable.load(pricing_file)).enrich(ev(region="us-east-1", energy_reuse_factor=0.3))
     assert e.methodology_version == "0.1.0"
     assert e.water_ml == pytest.approx(0.425 * (1.8 + 3.14))  # v0.1 figures unchanged
     assert (e.heat_rejected_wh, e.heat_recovered_wh) == (None, None)
+
+
+@pytest.mark.parametrize("model,tier", [
+    ("gpt-5.6-luna", "small"),
+    ("gpt-6-luna", "small"),
+    ("gpt-6-luna-healthcare", "small"),
+    ("gpt-5.6-terra", "mid"),
+    ("gpt-6.1-terra", "mid"),
+    ("gpt-6.2-sol", "mid"),
+    ("gpt-5.6-sol", "frontier"),
+    ("gpt-6-astra", "frontier"),
+    ("gpt-6.3-astra", "frontier"),
+    ("gemini-4-carbon", "frontier"),
+    ("gemini-4-neon", "mid"),
+    ("gemini-helium", "mid"),
+    ("claude-mythos-5-2", "frontier"),
+    ("claude-haiku-5-5", "small"),
+    # Not reviewed yet: unknown, with conservative factors, rather than a guess.
+    ("gpt-6", "unknown"),
+    ("grok-4.7", "unknown"),
+])
+def test_model_families_added_in_0_3(engine, model, tier):
+    assert engine.model_tier(model) == tier
+
+
+def test_0_3_changes_only_model_tiers():
+    factors = Path(__file__).resolve().parents[2] / "schema" / "factors"
+    old, new = load_json(factors / "methodology-v0.2.json"), load_json(factors / "methodology-v0.3.json")
+    assert {k for k in new if new[k] != old.get(k)} == {"version", "model_tiers"}
+    assert new.keys() == old.keys()
+    # Every 0.2 rule still applies, after the new ones.
+    assert new["model_tiers"]["patterns"][-len(old["model_tiers"]["patterns"]):] == old["model_tiers"]["patterns"]
+
+
+def test_batch_and_cache_writes_change_cost_not_energy(cfg):
+    prices = {"m-small": {"input_cost_per_token": 2e-6, "output_cost_per_token": 1e-5,
+                          "input_cost_per_token_batches": 1e-6, "output_cost_per_token_batches": 5e-6,
+                          "cache_creation_input_token_cost": 2.5e-6}}
+    m = Methodology(cfg, PricingTable.from_raw(prices, "test"))
+    plain, batch, write = (m.enrich(ev(model="m-small", **kw)) for kw in
+                           ({}, {"service_tier": "batch"}, {"tokens_cache_write": 400}))
+    assert batch.cost_usd == pytest.approx(plain.cost_usd / 2)
+    assert write.cost_usd == pytest.approx(plain.cost_usd + 400 * 0.5e-6)
+    assert plain.energy_wh == batch.energy_wh == write.energy_wh
+
+
+def test_cache_reads_and_writes_must_fit_in_input():
+    ev(tokens_cached_in=300, tokens_cache_write=200)
+    with pytest.raises(ValueError, match="tokens_cache_write"):
+        ev(tokens_cached_in=300, tokens_cache_write=201)

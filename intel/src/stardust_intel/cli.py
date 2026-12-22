@@ -28,7 +28,7 @@ INTEL_DIR = Path(__file__).resolve().parents[2]
 REPO_ROOT = INTEL_DIR.parent
 DEFAULT_ALLOCATIONS = INTEL_DIR / "data" / "allocations.json"
 DEFAULT_GRIDS = INTEL_DIR / "data" / "grids.json"
-DEFAULT_METHODOLOGY = REPO_ROOT / "schema" / "factors" / "methodology-v0.2.json"
+DEFAULT_METHODOLOGY = REPO_ROOT / "schema" / "factors" / "methodology-v0.3.json"
 
 
 def _json(path: Path) -> dict:

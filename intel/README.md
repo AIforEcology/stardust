@@ -1,6 +1,6 @@
 # Data Center Intelligence (DCI), Phase 1 prototype
 
-DCI replaces Stardust Core's flat US grid (367 g CO₂/kWh, methodology 0.2.0) with a footprint per provider, built from the data center facilities that provider is estimated to run on. It answers three questions per provider: where its compute runs, what powers those sites, and where the carbon lands. It follows the *Stardust Data Center Intelligence (DCI) Specification v0.1* (2026-10-21).
+DCI replaces Stardust Core's flat US grid (367 g CO₂/kWh, methodology 0.3.0) with a footprint per provider, built from the data center facilities that provider is estimated to run on. It answers three questions per provider: where its compute runs, what powers those sites, and where the carbon lands. It follows the *Stardust Data Center Intelligence (DCI) Specification v0.1* (2026-10-21).
 
 This prototype gets its facilities from the [Data Center Resource Ledger](../ledger/README.md), not from a hand-built registry. The ledger's facility records, the power plants linked to them and their on-site power observations feed the footprint directly.
 
@@ -54,7 +54,7 @@ The ledger is empty until the sheet import runs, so a footprint built today plac
 
 | Key | |
 |---|---|
-| `dci_version` | DCI version; Core reports `<methodology>+dci-<version>`, e.g. `0.2.0+dci-0.1.0` |
+| `dci_version` | DCI version; Core reports `<methodology>+dci-<version>`, e.g. `0.3.0+dci-0.1.0` |
 | `core_methodology_version` | The methodology the footprint was built against. Core refuses a mismatch |
 | `grids` | `fp:<provider>` → `intensity_g_per_kwh`, `mix` (ESC → %), `confidence` (`estimated`), `citation` |
 | `provider_default_grid` | provider → grid. Core refuses one that names a grid it doesn't define |

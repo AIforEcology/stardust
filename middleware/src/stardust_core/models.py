@@ -24,6 +24,15 @@ class ConfidenceTier(str, Enum):
     estimated = "estimated"
 
 
+class ServiceTier(str, Enum):
+    """How the provider billed the call. Providers discount batch and flex, and charge more for priority."""
+
+    standard = "standard"
+    batch = "batch"
+    flex = "flex"
+    priority = "priority"
+
+
 class GridStyle(str, Enum):
     dedicated = "dedicated"
     grid_blend = "grid-blend"
@@ -41,6 +50,9 @@ class UsageEvent(BaseModel):
     tokens_in: Optional[int] = Field(default=None, ge=0)
     tokens_out: Optional[int] = Field(default=None, ge=0)
     tokens_cached_in: Optional[int] = Field(default=None, ge=0)
+    # Input tokens written to the prompt cache: also part of tokens_in, and never overlapping tokens_cached_in.
+    tokens_cache_write: Optional[int] = Field(default=None, ge=0)
+    service_tier: Optional[ServiceTier] = None  # None = not reported, priced as standard
     tokens_estimated: bool = False
     compute_seconds: Optional[float] = Field(default=None, ge=0)
     bytes_transferred: Optional[int] = Field(default=None, ge=0)
@@ -57,6 +69,8 @@ class UsageEvent(BaseModel):
     def _cached_within_input(self) -> "UsageEvent":
         if self.tokens_cached_in and self.tokens_cached_in > (self.tokens_in or 0):
             raise ValueError("tokens_cached_in cannot exceed tokens_in")
+        if self.tokens_cache_write and (self.tokens_cached_in or 0) + self.tokens_cache_write > (self.tokens_in or 0):
+            raise ValueError("tokens_cached_in plus tokens_cache_write cannot exceed tokens_in")
         return self
 
     @property

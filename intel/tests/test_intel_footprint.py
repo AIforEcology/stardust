@@ -96,7 +96,7 @@ def test_core_loads_the_footprint(fp, core_cfg):
     core = pytest.importorskip("stardust_core.footprint")
     esc = json.loads((INTEL.parent / "schema" / "esc.json").read_text())["codes"].keys()
     merged = core.apply_footprint(core_cfg, fp, esc)
-    assert merged["version"] == "0.2.0+dci-0.1.0"
+    assert merged["version"] == "0.3.0+dci-0.1.0"
     assert merged["grids"]["fp:anthropic"]["estimated"] is True
     assert merged["provider_default_grid"]["anthropic"] == "fp:anthropic"
 
