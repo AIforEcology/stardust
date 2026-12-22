@@ -73,6 +73,24 @@
           "minimum": 0,
           "description": "Input tokens served from the provider's prompt cache. Included in tokens_in, and priced at the cache-read rate."
         },
+        "tokens_cache_write": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Input tokens written to the provider's prompt cache. Included in tokens_in, never overlapping tokens_cached_in, and priced at the cache-write rate. OTel: gen_ai.usage.cache_creation.input_tokens."
+        },
+        "service_tier": {
+          "enum": [
+            "standard",
+            "batch",
+            "flex",
+            "priority",
+            null
+          ],
+          "description": "How the provider billed the call. Null or omitted means not reported, and is priced as standard. OTel: stardust.service_tier."
+        },
         "tokens_estimated": {
           "type": "boolean",
           "default": false,

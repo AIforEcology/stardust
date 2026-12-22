@@ -5,6 +5,9 @@
 is kept). Responses are compared field by field in order, with exact types and values. Not the raw
 text: how a float is spelled (5.6e-05 or 0.000056) depends on the installed pydantic-core version,
 not on Core, and CI runs more than one.
+
+The file was updated for methodology 0.3: the version, and two new fields (tokens_cache_write and
+service_tier, null here). Every figure is still the captured one.
 """
 
 import json
@@ -79,5 +82,5 @@ def test_health_and_methodology_unchanged(client):
     golden = json.loads(GOLDEN.read_text())
     body = client.get("/healthz").json()
     assert sorted(body) == golden["healthz_keys"]
-    assert body["methodology_version"] == "0.2.0"
+    assert body["methodology_version"] == "0.3.0"
     assert client.get("/v1/methodology").json() == load_json(DEFAULT_METHODOLOGY)

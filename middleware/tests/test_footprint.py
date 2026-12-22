@@ -18,7 +18,7 @@ FOOTPRINT = {
     "dci_version": "0.1.0",
     "as_of": "2026-11-05",
     "status": "unpublished",
-    "core_methodology_version": "0.2.0",
+    "core_methodology_version": "0.3.0",
     "ledger": {"source": "https://core.aifore.org/ledger", "facilities": 3},
     "grids": {
         "fp:anthropic": {"intensity_g_per_kwh": 456.0, "mix": {"FPP": 26, "NGP": 38, "NPP": 14, "WPP": 9, "HYD": 5,
@@ -62,7 +62,7 @@ def test_provider_without_region_uses_footprint_and_is_estimated(client):
     assert e["co2e_g"] == pytest.approx(0.3648)
     assert e["energy_mix_breakdown"]["FPP"] == 26
     assert e["confidence_tier"] == "estimated"
-    assert e["methodology_version"] == "0.2.0+dci-0.1.0"
+    assert e["methodology_version"] == "0.3.0+dci-0.1.0"
 
 
 def test_region_still_wins(client):
@@ -70,7 +70,7 @@ def test_region_still_wins(client):
     assert e["grid_intensity_g_per_kwh"] == 367.0
     assert e["confidence_tier"] == "modeled"
     # The version suffix is on every event while a footprint is loaded.
-    assert e["methodology_version"] == "0.2.0+dci-0.1.0"
+    assert e["methodology_version"] == "0.3.0+dci-0.1.0"
 
 
 def test_other_providers_unchanged(client):
@@ -81,7 +81,7 @@ def test_other_providers_unchanged(client):
 
 def test_health_and_methodology_show_footprint(client):
     h = client.get("/healthz").json()
-    assert h["methodology_version"] == "0.2.0+dci-0.1.0"
+    assert h["methodology_version"] == "0.3.0+dci-0.1.0"
     assert h["footprint"]["dci_version"] == "0.1.0"
     assert h["footprint"]["providers"] == {"anthropic": "fp:anthropic"}
     m = client.get("/v1/methodology").json()

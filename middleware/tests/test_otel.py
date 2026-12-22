@@ -178,6 +178,9 @@ def test_mapping_details():
     # Cache within input: current semconv, input already includes it.
     e = span_to_event(OtlpSpan(**base, attributes=genai_attrs(**{"gen_ai.usage.input_tokens": 1000, "gen_ai.usage.cache_read.input_tokens": 300})))
     assert (e.tokens_in, e.tokens_cached_in) == (1000, 300)
+    # Reads fit in input but reads plus writes don't: excluded too.
+    e = span_to_event(OtlpSpan(**base, attributes=genai_attrs(**{"gen_ai.usage.input_tokens": 1000, "gen_ai.usage.cache_read.input_tokens": 500, "gen_ai.usage.cache_creation.input_tokens": 800})))
+    assert (e.tokens_in, e.tokens_cached_in, e.tokens_cache_write) == (2300, 500, 800)
 
     uid = str(uuid.uuid4())
     e = span_to_event(OtlpSpan(**base, attributes=genai_attrs(**{"stardust.user_id": uid, "stardust.source_layer": "chat_plugin"})))
@@ -256,3 +259,16 @@ def test_event_dedupe_on_direct_api(client):
     second = client.post("/v1/events", json=event).json()
     assert first["job_sji"] == second["job_sji"]  # same enriched event returned
     assert client.get("/v1/summary").json()["events"] == 1
+
+
+def test_service_tier_is_read_from_spans():
+    def tier(**attrs):
+        span = OtlpSpan(trace_id="ab" * 16, span_id="cd" * 8, name="chat", start_ns=1, end_ns=2,
+                        attributes=genai_attrs(**attrs))
+        return span_to_event(span).service_tier
+
+    assert tier() is None
+    assert tier(**{"openai.response.service_tier": "flex"}).value == "flex"
+    assert tier(**{"gen_ai.openai.response.service_tier": "priority"}).value == "priority"
+    assert tier(**{"stardust.service_tier": "batch", "openai.response.service_tier": "default"}).value == "batch"
+    assert tier(**{"openai.response.service_tier": "default"}) is None  # OpenAI's name for standard

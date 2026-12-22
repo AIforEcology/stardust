@@ -96,7 +96,9 @@ class Methodology:
         erf = event.energy_reuse_factor
         heat_recovered_wh = energy_wh * erf if heat and erf is not None else None
 
-        cost = self.pricing.cost_usd(event.provider, event.model, event.tokens_in, event.tokens_out, event.tokens_cached_in)
+        cost = self.pricing.cost_usd(event.provider, event.model, event.tokens_in, event.tokens_out,
+                                     event.tokens_cached_in, event.tokens_cache_write,
+                                     event.service_tier.value if event.service_tier else None)
         esc, share, diversified = self.energy_source(grid)
 
         return EnrichedEvent(

@@ -20,7 +20,7 @@ from .store import default_database_path
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
-DEFAULT_METHODOLOGY = _REPO_ROOT / "schema" / "factors" / "methodology-v0.2.json"
+DEFAULT_METHODOLOGY = _REPO_ROOT / "schema" / "factors" / "methodology-v0.3.json"
 DEFAULT_ESC = _REPO_ROOT / "schema" / "esc.json"
 # Generated from the spec (docs/tools/stardust_telemetry_sync.py export); names the spec version Core implements.
 DEFAULT_SPEC_VERSION = _REPO_ROOT / "schema" / "spec-version.json"

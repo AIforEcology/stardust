@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -28,6 +28,9 @@ _PROVIDER_PREFIXES = {
 # A per-token price above this is almost certainly a corrupted entry ($1,000 per 1k tokens).
 _MAX_SANE_PRICE_PER_TOKEN = 1.0
 
+# Service tier → the suffix litellm puts on its price keys, e.g. "input_cost_per_token_batches".
+_TIER_SUFFIXES = {"batch": "_batches", "flex": "_flex", "priority": "_priority"}
+
 
 @dataclass(frozen=True)
 class Price:
@@ -35,6 +38,14 @@ class Price:
     output_per_token: float
     # Prompt-cache read price; None means the source doesn't list one (cached tokens then bill as input).
     cache_read_per_token: Optional[float] = None
+    # Prompt-cache write price; None means the source doesn't list one (written tokens then bill as input).
+    cache_write_per_token: Optional[float] = None
+    # Prices for batch, flex and priority, where the source lists them.
+    service_tiers: Dict[str, "Price"] = field(default_factory=dict, hash=False)
+
+    def for_tier(self, service_tier: Optional[str]) -> "Price":
+        """The price for a service tier; the standard price when the tier has none listed."""
+        return self.service_tiers.get(service_tier or "standard", self)
 
 
 class PricingTable:
@@ -67,12 +78,10 @@ class PricingTable:
         for name, entry in raw.items():
             if name == "sample_spec" or not isinstance(entry, dict):
                 continue
-            p_in = entry.get("input_cost_per_token")
-            p_out = entry.get("output_cost_per_token")
-            if not (_is_price(p_in) and _is_price(p_out)):
-                continue
-            p_cache = entry.get("cache_read_input_token_cost")
-            prices[name.lower()] = Price(float(p_in), float(p_out), float(p_cache) if _is_price(p_cache) else None)
+            tiers = {tier: p for tier, suffix in _TIER_SUFFIXES.items() if (p := _parse_price(entry, suffix))}
+            price = _parse_price(entry, service_tiers=tiers)
+            if price:
+                prices[name.lower()] = price
         return cls(prices, source=source)
 
     def diff(self, newer: "PricingTable") -> Dict[str, List[str]]:
@@ -115,19 +124,35 @@ class PricingTable:
         tokens_in: Optional[int],
         tokens_out: Optional[int],
         tokens_cached_in: Optional[int] = None,
+        tokens_cache_write: Optional[int] = None,
+        service_tier: Optional[str] = None,
     ) -> Optional[float]:
         if tokens_in is None and tokens_out is None:
             return None
         price = self.lookup(provider, model)
         if price is None:
             return None
+        price = price.for_tier(service_tier)
         cached = min(tokens_cached_in or 0, tokens_in or 0)
-        cache_rate = price.cache_read_per_token if price.cache_read_per_token is not None else price.input_per_token
+        written = min(tokens_cache_write or 0, (tokens_in or 0) - cached)
+        read_rate = price.cache_read_per_token if price.cache_read_per_token is not None else price.input_per_token
+        write_rate = price.cache_write_per_token if price.cache_write_per_token is not None else price.input_per_token
         return (
-            ((tokens_in or 0) - cached) * price.input_per_token
-            + cached * cache_rate
+            ((tokens_in or 0) - cached - written) * price.input_per_token
+            + cached * read_rate
+            + written * write_rate
             + (tokens_out or 0) * price.output_per_token
         )
+
+
+def _parse_price(entry: dict, suffix: str = "", service_tiers: Optional[Dict[str, Price]] = None) -> Optional[Price]:
+    """One set of prices from a litellm entry, or None unless both input and output prices are sane."""
+    p_in, p_out = entry.get("input_cost_per_token" + suffix), entry.get("output_cost_per_token" + suffix)
+    if not (_is_price(p_in) and _is_price(p_out)):
+        return None
+    read, write = (entry.get(k + suffix) for k in ("cache_read_input_token_cost", "cache_creation_input_token_cost"))
+    return Price(float(p_in), float(p_out), float(read) if _is_price(read) else None,
+                 float(write) if _is_price(write) else None, service_tiers or {})
 
 
 def _is_price(v: object) -> bool:

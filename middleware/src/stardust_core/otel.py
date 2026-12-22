@@ -41,7 +41,7 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor, SimpleSpanProcessor, SpanExporter
 from opentelemetry.trace import NonRecordingSpan, SpanContext, SpanKind, TraceFlags
 
-from .models import EnrichedEvent, SourceLayer, UsageEvent
+from .models import EnrichedEvent, ServiceTier, SourceLayer, UsageEvent
 
 log = logging.getLogger(__name__)
 
@@ -61,6 +61,9 @@ GEN_AI_OUTPUT_TOKENS = "gen_ai.usage.output_tokens"
 GEN_AI_CACHE_READ = "gen_ai.usage.cache_read.input_tokens"
 GEN_AI_CACHE_WRITE = "gen_ai.usage.cache_creation.input_tokens"
 CLOUD_REGION = "cloud.region"
+STARDUST_SERVICE_TIER = "stardust.service_tier"
+# Read in this order. The other two are OTel's names for OpenAI calls, current and older.
+SERVICE_TIER_ATTRS = (STARDUST_SERVICE_TIER, "openai.response.service_tier", "gen_ai.openai.response.service_tier")
 SERVICE_NAME_ATTR = "service.name"
 # Resource attribute naming the product spec version Core implements (spec §23.8).
 SPEC_VERSION_ATTR = "stardust.spec.version"
@@ -239,6 +242,12 @@ def _uuid_or_none(v: Any) -> Optional[uuid.UUID]:
         return None
 
 
+def _service_tier(attrs: Dict[str, Any]) -> Optional[str]:
+    """The billed service tier, if it's one Core prices ("default" and unknown values are left out)."""
+    value = next((attrs[a] for a in SERVICE_TIER_ATTRS if attrs.get(a)), None)
+    return value if value in {t.value for t in ServiceTier} else None
+
+
 def _erf(v: Any) -> Optional[float]:
     """A reported Energy Reuse Factor, if it's a number between 0 and 1; otherwise ignored."""
     try:
@@ -273,9 +282,10 @@ def span_to_event(span: OtlpSpan) -> Optional[UsageEvent]:
     cache_read = _token(attrs.get(GEN_AI_CACHE_READ))
     cache_write = _token(attrs.get(GEN_AI_CACHE_WRITE))
     # Current semconv counts cached tokens inside input_tokens. Older Anthropic
-    # instrumentations don't; if cache reads exceed input, add the cache back in.
-    if cache_read and tokens_in is not None and cache_read > tokens_in:
-        tokens_in += cache_read + (cache_write or 0)
+    # instrumentations don't; if cache reads and writes exceed input, add the cache back in.
+    cache = (cache_read or 0) + (cache_write or 0)
+    if tokens_in is not None and cache > tokens_in:
+        tokens_in += cache
 
     provider = str(attrs.get(GEN_AI_PROVIDER) or attrs.get(GEN_AI_SYSTEM) or "unknown").lower()
     provider = _PROVIDER_ALIASES.get(provider, provider)
@@ -300,6 +310,8 @@ def span_to_event(span: OtlpSpan) -> Optional[UsageEvent]:
         tokens_in=tokens_in,
         tokens_out=tokens_out,
         tokens_cached_in=cache_read,
+        tokens_cache_write=cache_write,
+        service_tier=_service_tier(attrs),
         energy_reuse_factor=_erf(attrs.get(STARDUST_ERF)),
         user_id=_uuid_or_none(attrs.get(STARDUST_USER_ID)),
         org_id=_uuid_or_none(attrs.get(STARDUST_ORG_ID)),
@@ -317,6 +329,8 @@ def event_attributes(e: EnrichedEvent) -> Dict[str, Any]:
         GEN_AI_INPUT_TOKENS: e.tokens_in,
         GEN_AI_OUTPUT_TOKENS: e.tokens_out,
         GEN_AI_CACHE_READ: e.tokens_cached_in,
+        GEN_AI_CACHE_WRITE: e.tokens_cache_write,
+        STARDUST_SERVICE_TIER: e.service_tier.value if e.service_tier else None,
         CLOUD_REGION: e.region,
         STARDUST_EVENT_ID: str(e.event_id),
         STARDUST_SOURCE_LAYER: e.source_layer.value,

@@ -16,7 +16,7 @@ HERE = Path(__file__).parent
 RECORDED = HERE / "recorded"
 INTEL = HERE.parent
 REPO = INTEL.parent
-METHODOLOGY = REPO / "schema" / "factors" / "methodology-v0.2.json"
+METHODOLOGY = REPO / "schema" / "factors" / "methodology-v0.3.json"
 
 
 def recorded(name: str) -> Dict[str, Any]:
