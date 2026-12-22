@@ -43,7 +43,7 @@ Programmatic use (and the test suite) can pass `database_path=None` to `Settings
 
 ## Schema
 
-The schema is version 3, recorded in `PRAGMA user_version`. Every table stores its full record as JSON in a `data` column; that's the source of truth. Next to it are copies of the fields that queries filter, sort or add up, so new fields can be added to the models without a migration.
+The schema is version 6, recorded in `PRAGMA user_version`. Every table stores its full record as JSON in a `data` column; that's the source of truth. Next to it are copies of the fields that queries filter, sort or add up, so new fields can be added to the models without a migration.
 
 ### `events`
 
@@ -62,6 +62,8 @@ One row per enriched usage event (spec §7).
 | `heat_rejected_wh` | REAL | v3. Back-filled from `energy_wh` for older events |
 | `heat_recovered_wh` | REAL | v3. **NULL unless the facility reported an Energy Reuse Factor**, so unknown never reads as zero |
 | `confidence_tier`, `indicator_code` | TEXT | |
+| `tokens_estimated` | INTEGER | v6. 1 when token counts were estimated. Back-filled from `data` |
+| `useful_output` | INTEGER | v6. 1 or 0 when the client said whether the output was used, else **NULL** |
 | `data` | TEXT | The complete `EnrichedEvent` JSON (SJI, grid mix, methodology version…) |
 
 Indexes: `(ts)`, `(user_id, ts)`, `(org_id, ts)`.

@@ -48,7 +48,7 @@ The rules that shape the design (§23.1, §23.5–§23.8):
 | `get_usage_summary` | `GET /v1/summary` and `/v1/summary/daily`: tokens, cost, events, by user or org and period | `group_by` model, provider or project; a request count distinct from events |
 | `get_impact_summary` | `GET /v1/summary`: energy, operational CO₂e (= `OPE`), water on-site and off-site, heat | `FAC`, `TRA`, `EMB` (impact-credits step 2); per-value confidence tags in the aggregate |
 | `get_right_size_report` | Right-sizing weights exist in the methodology file; no scores computed | All of §21.3 (`D-RSS` and sub-scores, efficiency indexes) |
-| `list_recommendations` | None | §21.5 recommendations, `D-SAV`, `D-LXS` |
+| `list_recommendations` | `GET /v1/recommendations`: models worth testing, caching, rising cost (behind `STARDUST_EFFICIENCY`) | The rest of §21.5 recommendations, `D-SAV`, `D-LXS` |
 | `get_load_shift_report` | None | All of §21.7 ([time-embodied-lifecycle.md](time-embodied-lifecycle.md)) |
 | `get_net_impact_ledger` | None | `GET /v1/ledger` (impact-credits step 3) |
 | `quote_credits` | `POST /v1/remediation/quotes`, carbon only | Impact-vector baskets (impact-credits step 5). Carbon quotes can be served now |

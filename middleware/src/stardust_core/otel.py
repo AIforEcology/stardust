@@ -62,6 +62,7 @@ GEN_AI_CACHE_READ = "gen_ai.usage.cache_read.input_tokens"
 GEN_AI_CACHE_WRITE = "gen_ai.usage.cache_creation.input_tokens"
 CLOUD_REGION = "cloud.region"
 STARDUST_SERVICE_TIER = "stardust.service_tier"
+STARDUST_USEFUL_OUTPUT = "stardust.useful_output"
 # Read in this order. The other two are OTel's names for OpenAI calls, current and older.
 SERVICE_TIER_ATTRS = (STARDUST_SERVICE_TIER, "openai.response.service_tier", "gen_ai.openai.response.service_tier")
 SERVICE_NAME_ATTR = "service.name"
@@ -291,6 +292,7 @@ def span_to_event(span: OtlpSpan) -> Optional[UsageEvent]:
     provider = _PROVIDER_ALIASES.get(provider, provider)
     model = str(attrs.get(GEN_AI_RESPONSE_MODEL) or attrs.get(GEN_AI_REQUEST_MODEL) or "unknown")
 
+    useful = attrs.get(STARDUST_USEFUL_OUTPUT)
     layer = attrs.get(STARDUST_SOURCE_LAYER)
     source_layer = layer if layer in {m.value for m in SourceLayer} else SourceLayer.infra_agent.value
 
@@ -312,6 +314,7 @@ def span_to_event(span: OtlpSpan) -> Optional[UsageEvent]:
         tokens_cached_in=cache_read,
         tokens_cache_write=cache_write,
         service_tier=_service_tier(attrs),
+        useful_output=useful if isinstance(useful, bool) else None,
         energy_reuse_factor=_erf(attrs.get(STARDUST_ERF)),
         user_id=_uuid_or_none(attrs.get(STARDUST_USER_ID)),
         org_id=_uuid_or_none(attrs.get(STARDUST_ORG_ID)),
@@ -331,6 +334,7 @@ def event_attributes(e: EnrichedEvent) -> Dict[str, Any]:
         GEN_AI_CACHE_READ: e.tokens_cached_in,
         GEN_AI_CACHE_WRITE: e.tokens_cache_write,
         STARDUST_SERVICE_TIER: e.service_tier.value if e.service_tier else None,
+        STARDUST_USEFUL_OUTPUT: e.useful_output,
         CLOUD_REGION: e.region,
         STARDUST_EVENT_ID: str(e.event_id),
         STARDUST_SOURCE_LAYER: e.source_layer.value,

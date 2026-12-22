@@ -96,6 +96,13 @@
           "default": false,
           "description": "True when token counts were approximated (e.g. from message length) rather than read from a provider usage payload."
         },
+        "useful_output": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the call produced something used, such as a finished task or an accepted answer (UOC, spec §21.2). Null or omitted means not reported. OTel: stardust.useful_output."
+        },
         "compute_seconds": {
           "type": [
             "number",

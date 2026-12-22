@@ -6,8 +6,8 @@ is kept). Responses are compared field by field in order, with exact types and v
 text: how a float is spelled (5.6e-05 or 0.000056) depends on the installed pydantic-core version,
 not on Core, and CI runs more than one.
 
-The file was updated for methodology 0.3: the version, and two new fields (tokens_cache_write and
-service_tier, null here). Every figure is still the captured one.
+The file was updated for methodology 0.3: the version, and new fields that are null here
+(tokens_cache_write, service_tier and useful_output). Every figure is still the captured one.
 """
 
 import json

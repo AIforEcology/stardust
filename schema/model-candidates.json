@@ -1,0 +1,9 @@
+{
+  "$comment": "Models that GET /v1/recommendations may suggest testing. One list per provider, current general-purpose models only, covering its size range. Order doesn't matter: Core ranks by tier and price. Core skips a model with no known price or tier, or one being retired. AIforE takes no payment for a place on this list. Review it when a provider releases or retires a model.",
+  "reviewed": "2026-12-22",
+  "providers": {
+    "anthropic": ["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5"],
+    "google": ["gemini-4-carbon", "gemini-4-neon", "gemini-helium", "gemini-3.8-flash", "gemini-3.5-flash-lite"],
+    "openai": ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"]
+  }
+}

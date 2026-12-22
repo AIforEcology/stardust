@@ -22,6 +22,8 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 DEFAULT_METHODOLOGY = _REPO_ROOT / "schema" / "factors" / "methodology-v0.3.json"
 DEFAULT_ESC = _REPO_ROOT / "schema" / "esc.json"
+# Models GET /v1/recommendations may suggest testing.
+DEFAULT_CANDIDATES = _REPO_ROOT / "schema" / "model-candidates.json"
 # Generated from the spec (docs/tools/stardust_telemetry_sync.py export); names the spec version Core implements.
 DEFAULT_SPEC_VERSION = _REPO_ROOT / "schema" / "spec-version.json"
 DEFAULT_PRICING = _REPO_ROOT / "middleware" / "data" / "model_prices_and_context_window.json"
@@ -121,6 +123,10 @@ class Settings:
     # DCI provider footprint (footprint.py, intel/); None = off, and Core behaves as without it.
     footprint_path: Optional[Path] = None
 
+    # GET /v1/efficiency and /v1/recommendations (efficiency.py); off = both answer 404.
+    efficiency: bool = False
+    candidates_path: Path = DEFAULT_CANDIDATES
+
     @classmethod
     def from_env(cls) -> "Settings":
         return cls(
@@ -159,6 +165,7 @@ class Settings:
             registrations_per_ip_per_hour=int(os.environ.get("STARDUST_REGISTRATIONS_PER_IP_PER_HOUR", "20")),
             footprint_path=Path(os.environ["STARDUST_FOOTPRINT_FILE"]) if os.environ.get("STARDUST_FOOTPRINT_FILE")
             else None,
+            efficiency=os.environ.get("STARDUST_EFFICIENCY", "off").strip().lower() in ("on", "true", "1", "yes"),
         )
 
 

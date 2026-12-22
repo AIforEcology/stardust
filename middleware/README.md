@@ -153,6 +153,7 @@ The hosted sandbox provider is the mock provider, deployed as `sandbox-provider`
 | `STARDUST_PUBLIC_ORG_ID` | A fixed UUID derived from aifore.org. The organization self-registered installs belong to |
 | `STARDUST_REGISTRATIONS_PER_IP_PER_HOUR` | `20`. Limits scripted sign-ups |
 | `STARDUST_OTLP_GRPC_LISTEN` | unset (off). Address for the OTLP/gRPC receiver, e.g. `0.0.0.0:4317`. The HTTP receiver at `/v1/traces` is always on |
+| `STARDUST_EFFICIENCY` | `off`. `on` enables `GET /v1/efficiency` and `GET /v1/recommendations` ([below](#efficiency-and-recommendations)) |
 | `STARDUST_FOOTPRINT_FILE` | unset (off). A DCI provider footprint file ([below](#provider-footprints-dci)). Not for production until its gates in [`docs/TODO.md`](../docs/TODO.md) are cleared |
 
 ## Provider footprints (DCI)
@@ -165,6 +166,25 @@ Off by default. Without a footprint, Core scores an event with no region on its 
 - **Refused if wrong.** Core won't start with a footprint that points a provider at a grid it doesn't define, renames or replaces one of its grids, uses an unknown energy source code, has a mix that doesn't add up to 100%, or was built against another methodology version.
 
 With the variable unset, Core answers exactly as before: no footprint code runs, and `tests/test_footprint_off.py` checks responses field by field (order, types and exact values) against ones captured before the overlay existed. Publication is gated on board sign-off of the allocation method and counsel review of right of reply ([`docs/TODO.md`](../docs/TODO.md)), so `deploy/` doesn't set it.
+
+## Efficiency and recommendations
+
+Off by default; set `STARDUST_EFFICIENCY=on`. Both endpoints take `days` (default 30), `user_id` and `org_id`, and follow the same key rules as `/v1/summary`.
+
+**`GET /v1/efficiency`** gives cost, energy and CO₂e per call and per 1,000 tokens, plus the share of input served from cache, by model and by day (UTC). Each model also shows how its calls and cost changed from the previous period of the same length.
+
+**`GET /v1/recommendations`** returns only what Core has evidence for:
+
+| Type | When | What it says |
+|---|---|---|
+| `models_worth_testing` | A model from the same provider would cost at least 10% less for the same tokens, without more modeled energy | Up to two models to test, smallest step down first |
+| `check_caching` | Calls average 4,000+ input tokens and under 10% is cached | Check whether part of the prompt repeats |
+| `cost_per_call_rose` | Cost per call is up 25% or more from the previous period | The main cause: longer outputs, more uncached input, or rates |
+
+- **It never says "switch".** Core has no evidence of answer quality, so it suggests testing. For the same reason there is no Right-Size Score (spec §21.3) yet.
+- **Enough data only.** A model needs 100 priced calls in the period, with token counts reported by the provider. Counts estimated from text length, as in the browser extension, are left out.
+- **Candidates are a reviewed list**, [`schema/model-candidates.json`](../schema/model-candidates.json). Core skips a candidate that can't take the largest input seen, lacks a feature the current model supports, is retired within 90 days, or has no known price.
+- **Cost per useful output:** send `useful_output` (`true` or `false`) on an event to say whether the call produced something used. `/v1/efficiency` then shows cost and energy per useful output, with failed calls included in the cost.
 
 ## Tech operations fee
 
@@ -230,5 +250,5 @@ To update the committed copy itself, run `scripts/update_pricing.py --ref <SHA>`
 ## Not built yet
 
 - Live grid-intensity feed (§8.6) and Measured-tier sources (§8.1)
-- Right-sizing scores (§21) and provider-telemetry ingestion (§20)
+- Right-sizing scores (§21.3; [first recommendations](#efficiency-and-recommendations) are built) and provider-telemetry ingestion (§20)
 - Self-serve key sign-up for developers (keys are issued by AIforE for now)
