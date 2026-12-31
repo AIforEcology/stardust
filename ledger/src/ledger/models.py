@@ -182,9 +182,11 @@ AGENT_REFRESH: Dict[str, frozenset] = {
     # Facilities: the current-state fields the sheet keeps up to date. Identity (name, state, country,
     # county, FIPS) and external IDs stay fill-only; other names go to facility_names. Each overwrite
     # should also be recorded as an observation (the evidence); this keeps the facility row current.
+    # epoch_power_mw is Epoch AI's estimated IT power capacity (not total facility power, not use), which Epoch
+    # revises; epoch_name (the match) is fixed.
     "facilities": frozenset({
         "status", "operator", "tenant", "latitude", "longitude", "location_precision", "coordinate_source",
-        "utility", "grid_region", "operational_mw", "planned_mw", "review_status"}),
+        "utility", "grid_region", "operational_mw", "planned_mw", "epoch_power_mw", "review_status"}),
     # Weekly corrections triage: only its own assessment is re-assessed. The submission (what was
     # reported, by what kind of submitter, with what evidence) and the decision fields are fill-only: the
     # agent copies a person's decision in once, and changing a recorded decision is an admin edit.
