@@ -158,3 +158,20 @@ def test_blank_never_erases_and_coordinates_move_with_their_source(client):
                      json={"latitude": 30.2672, "longitude": -97.7431, "location_precision": "Exact site",
                            "coordinate_source": "https://example.org/permit"}, headers=fw)
     assert r.status_code == 200 and r.json()["latitude"] == 30.2672
+
+
+def test_epoch_power_is_refreshed_with_a_source_but_the_match_is_fixed(client):
+    fw = key_header(make_key(client, ["facilities:write"]))
+    add_facility(client, fw, epoch_name="Example Campus", epoch_power_mw=0)
+    path = "/v1/facilities/DC-US-TX-0001"
+
+    r = client.patch(path, json={"epoch_power_mw": 448}, headers=fw)
+    assert r.status_code == 422, r.text  # an overwrite needs a source, and 0 is a value, not a blank
+
+    r = client.patch(path, json={"epoch_power_mw": 448, "change_source_url": SRC}, headers=fw)
+    assert r.status_code == 200, r.text
+    assert float(client.get(path).json()["epoch_power_mw"]) == 448
+
+    r = client.patch(path, json={"epoch_name": "Other Campus", "change_source_url": SRC}, headers=fw)
+    assert r.status_code == 409, r.text
+    assert float(client.get(path).json()["epoch_power_mw"]) == 448

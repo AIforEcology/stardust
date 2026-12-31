@@ -161,7 +161,7 @@ Every run an agent can:
 | `load_reality` | stated and operating load (and their basis and source), status, the six factor scores, evidence_for_scores, red_flags, sources, next_step, last_checked, review_status, source fields | facility_id, facility_label, state |
 | `permit_checks` | actual_value, actual_as_of, status, enforcement_disputes, evidence_observation_ids, next_step, last_checked, review_status, source fields (the actual's source) | The limit: metric, limit_value, unit, limit_type, limit source; facility. A new limit is a new check. |
 | `market_context` | value, unit, as_of, note, review_status, source fields | measure |
-| `facilities` | status, operator, tenant, latitude/longitude, location_precision, coordinate_source, utility, grid_region, operational_mw, planned_mw, review_status | Identity: name, state, country, county, FIPS; external IDs; first_seen; notes. Other names go to `facility_names`. |
+| `facilities` | status, operator, tenant, latitude/longitude, location_precision, coordinate_source, utility, grid_region, operational_mw, planned_mw, epoch_power_mw (Epoch AI's estimated capacity, which Epoch revises), review_status | Identity: name, state, country, county, FIPS; external IDs, including epoch_name; first_seen; notes. Other names go to `facility_names`. |
 | `corrections` | proposed_assessment, review_status | The submission (record, issue, proposed change, evidence, submitter role) and the decision fields (decision, decision_date, reviewer_note), plus ledger_change_made and public_log_id: the agent copies a person's decision in once; changing it later is an admin edit. |
 
 "Source fields" are source_url, source_title, source_type, source_date, method, confidence and date_found.
